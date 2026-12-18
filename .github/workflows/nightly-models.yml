@@ -1,0 +1,38 @@
+name: nightly-models
+
+on:
+  schedule:
+    - cron: "0 5 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  slow-models-cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.17"
+          enable-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.24.0"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/huggingface
+          key: hf-models-${{ runner.os }}-${{ hashFiles('configs/models.yaml') }}
+          restore-keys: |
+            hf-models-${{ runner.os }}-
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: uv sync --locked
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - run: uv run ctrlf contract make-fixture --out tests/fixtures/sample_3scenes.mp4
+      - run: uv run pytest -m "slow and not gpu" -q
+        env:
+          CTRLF_FAKE_MODELS: "0"
+          CTRLF_PROFILE: cpu

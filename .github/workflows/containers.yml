@@ -1,0 +1,60 @@
+name: containers
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_FILE: docker/compose.yaml:docker/compose.ci.yaml
+      COMPOSE_PROJECT_NAME: ctrlf-ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.17"
+          enable-cache: true
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: uv sync --locked
+      - run: uv run ctrlf contract make-fixture --out tests/fixtures/sample_3scenes.mp4
+      - run: mkdir -p data/chroma models
+      - run: docker compose build api worker
+      - run: docker compose up --wait --wait-timeout 180
+      - name: Verify indexing and search
+        shell: bash
+        run: |
+          set -euo pipefail
+          API=http://localhost:8000
+          curl -fsS "$API/health"
+          PAGE="$(curl -fsS "$API/ui")"
+          ASSET="$(printf '%s' "$PAGE" | sed -n 's/.*src="\([^"]*\.js\)".*/\1/p')"
+          test -n "$ASSET"
+          curl -fsS "$API$ASSET" -o /dev/null
+          RESPONSE="$(curl -fsS -F 'file=@tests/fixtures/sample_3scenes.mp4' \
+            -F 'options={"license":"own"}' "$API/videos/upload")"
+          JOB_ID="$(printf '%s' "$RESPONSE" | python3 -c 'import json,sys; print(json.load(sys.stdin)["job_id"])')"
+          uv run ctrlf jobs wait "$JOB_ID" --timeout 120
+          SEARCH="$(curl -fsS -X POST "$API/search" -H 'content-type: application/json' \
+            -d '{"query":"vermelho","mode":"visual","top_k":3}')"
+          printf '%s' "$SEARCH" | python3 -c 'import json,sys; hits=json.load(sys.stdin)["hits"]; assert hits and 0 <= hits[0]["t_best"] < 4.0, hits'
+          METRICS="$(curl -fsS "$API/metrics")"
+          grep -q '^ctrlf_search_latency_seconds_bucket' <<< "$METRICS"
+          grep -q '^ctrlf_jobs_total' <<< "$METRICS"
+          grep -q '^ctrlf_index_rt_factor' <<< "$METRICS"
+          LOGS="$(docker compose logs worker --tail 50)"
+          grep -q '"job_id"' <<< "$LOGS"
+      - if: failure()
+        run: docker compose logs --tail 80
+      - if: always()
+        run: docker compose down -v

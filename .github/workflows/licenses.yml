@@ -1,0 +1,37 @@
+name: licenses
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  runtime-licenses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.17"
+          enable-cache: true
+      - run: uv sync --locked --no-dev
+      - run: uv run --no-sync -m compileall -q src
+      - name: Check runtime licenses
+        shell: bash
+        run: |
+          set -euo pipefail
+          ALLOW="$(sed '/^\s*#/d; /^\s*$/d' configs/license_allowlist.txt | paste -sd';' -)"
+          mapfile -t CUDA_PKGS < <(uv pip list --format=freeze | cut -d= -f1 | grep -E '^(nvidia-|cuda-)' || true)
+          IGNORE_ARGS=()
+          if [ "${#CUDA_PKGS[@]}" -gt 0 ]; then
+            IGNORE_ARGS=(--ignore-packages "${CUDA_PKGS[@]}")
+          fi
+          SCANNER=(uvx --from pip-licenses==6.0.2 pip-licenses --python .venv/bin/python --from=mixed)
+          "${SCANNER[@]}" --partial-match --allow-only="$ALLOW" "${IGNORE_ARGS[@]}" --summary
+          "${SCANNER[@]}" --fail-on="GPL;GPL-2.0;GPL-3.0;GPL-2.0-only;GPL-2.0-or-later;GPL-3.0-only;GPL-3.0-or-later;AGPL;AGPL-3.0;AGPL-3.0-only;AGPL-3.0-or-later;GNU General Public License;GNU Affero General Public License;PML-1.0;PML 1.0;CC-BY-NC-4.0;CC-BY-NC-SA-4.0" "${IGNORE_ARGS[@]}" --summary
+      - run: uv sync --locked
+      - run: uv run pytest tests/unit/test_no_agpl_in_src.py -q
