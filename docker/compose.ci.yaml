@@ -1,0 +1,23 @@
+# Override para CI e smoke tests e2e sem GPU e sem Ollama (PRD 3.1 / 6.8).
+# Uso: docker compose -f compose.yaml -f compose.ci.yaml up -d --build
+services:
+  redis:
+    restart: "no"
+  chroma:
+    restart: "no"
+  api:
+    restart: "no"
+    environment:
+      CTRLF_PROFILE: cpu
+      CTRLF_FAKE_MODELS: "1"
+      ENABLE_YOUTUBE_INGEST: "false"
+      VLM_PROVIDER_CHAIN: "none"
+      GEMINI_API_KEY: ""
+  worker:
+    restart: "no"
+    environment:
+      CTRLF_PROFILE: cpu
+      CTRLF_FAKE_MODELS: "1"
+      ENABLE_YOUTUBE_INGEST: "false"
+      VLM_PROVIDER_CHAIN: "none"
+      GEMINI_API_KEY: ""

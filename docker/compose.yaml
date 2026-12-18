@@ -1,0 +1,48 @@
+name: video_semantic_search
+services:
+  redis:
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    ports: ["6379:6379"]
+    healthcheck: {test: ["CMD", "redis-cli", "ping"], interval: 5s, retries: 10}
+  chroma:
+    image: chromadb/chroma:1.5.9@sha256:1e0b73a187a28757c572acba508c46f48c9e8b0acaf5c20e6d95cdedce1acdf6
+    ports: ["8001:8000"]
+    volumes: ["../data/chroma:/data"]   # persist_path "/data" (sample_configs/docker_single_node.yaml)
+  api:
+    build: {context: .., dockerfile: docker/api.Dockerfile}
+    env_file: [{path: ../.env, required: false}]
+    environment:
+      DATA_DIR: /data
+      CTRLF_PROFILE: cpu
+      REDIS_URL: redis://redis:6379/0
+      CHROMA_HOST: chroma
+      CHROMA_PORT: "8000"
+      CTRLF_FAKE_MODELS: ${CTRLF_FAKE_MODELS:-0}
+      ENABLE_YOUTUBE_INGEST: ${ENABLE_YOUTUBE_INGEST:-false}
+    ports: ["8000:8000"]
+    volumes: ["../data:/data", "../configs:/app/configs:ro", "../models:/models"]
+    depends_on: {redis: {condition: service_healthy}, chroma: {condition: service_started}}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    command: ["uvicorn", "ctrlf.api.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+  worker:
+    build: {context: .., dockerfile: docker/worker.Dockerfile}
+    env_file: [{path: ../.env, required: false}]
+    environment:
+      DATA_DIR: /data
+      REDIS_URL: redis://redis:6379/0
+      CHROMA_HOST: chroma
+      CHROMA_PORT: "8000"
+      CTRLF_FAKE_MODELS: ${CTRLF_FAKE_MODELS:-0}
+      ENABLE_YOUTUBE_INGEST: ${ENABLE_YOUTUBE_INGEST:-false}
+    volumes: ["../data:/data", "../configs:/app/configs:ro", "../models:/models", "hf-cache:/home/ctrlf/.cache/huggingface"]
+    depends_on: {redis: {condition: service_healthy}, chroma: {condition: service_started}}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    command: ["python", "-m", "ctrlf.queue.worker_main"]
+  mlflow:
+    profiles: ["mlops"]
+    image: ghcr.io/mlflow/mlflow:v3.18.1@sha256:1e80413dc811c16a74a67d32092e144cd45b76bfb4fbabee23ea0d454b180607
+    ports: ["5000:5000"]
+    volumes: ["../data/mlflow:/mlflow"]
+    command: ["mlflow", "server", "--host", "0.0.0.0", "--backend-store-uri", "sqlite:////mlflow/mlflow.db", "--artifacts-destination", "/mlflow/artifacts"]
+volumes:
+  hf-cache: {}

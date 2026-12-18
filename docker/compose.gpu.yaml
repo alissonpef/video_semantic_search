@@ -1,0 +1,13 @@
+# Override: worker com GPU NVIDIA (PRD 5.15 / 2.6). No Windows: Docker Desktop + WSL2 + driver
+# NVIDIA com suporte a WSL. A API continua em CPU (PRD 5.1); só o worker usa a GPU.
+#   docker compose -f compose.yaml -f compose.gpu.yaml up -d --build
+services:
+  worker:
+    build: {context: .., dockerfile: docker/worker.gpu.Dockerfile}
+    environment:
+      CTRLF_PROFILE: gpu
+      RF_HOME: /models/rfdetr   # pesos do RF-DETR no volume ./models (não rebaixa a cada build)
+    deploy:
+      resources:
+        reservations:
+          devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]
