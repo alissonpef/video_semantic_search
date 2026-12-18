@@ -1,0 +1,405 @@
+# Vocabulário complementar ao COCO-80 (identificação zero-shot, PRD 5.13).
+# Formato: rótulo em português <TAB> rótulo em inglês. Linhas com # são comentários.
+# Sem duplicatas entre si nem com config/vocab/coco80_ptbr.tsv (verificado em teste).
+# casa e móveis
+mesa	table
+escrivaninha	desk
+banqueta	stool
+poltrona	armchair
+armário	cabinet
+guarda-roupa	wardrobe
+estante de livros	bookshelf
+prateleira	shelf
+gaveteiro	chest of drawers
+criado-mudo	nightstand
+travesseiro	pillow
+almofada	cushion
+cobertor	blanket
+colchão	mattress
+tapete	rug
+cortina	curtain
+persiana	window blind
+espelho	mirror
+quadro	picture frame
+porta	door
+janela	window
+escada	stairs
+lâmpada	light bulb
+luminária	lamp
+lustre	chandelier
+ventilador	electric fan
+ar-condicionado	air conditioner
+aquecedor	heater
+interruptor	light switch
+tomada	power outlet
+extensão elétrica	power strip
+vela	candle
+cesto de lixo	trash can
+vassoura	broom
+rodo	squeegee
+balde	bucket
+esfregão	mop
+aspirador de pó	vacuum cleaner
+ferro de passar	clothes iron
+tábua de passar	ironing board
+cabide	clothes hanger
+varal	clothesline
+máquina de lavar	washing machine
+secadora de roupas	clothes dryer
+chuveiro	shower
+banheira	bathtub
+toalha	towel
+sabonete	soap
+xampu	shampoo bottle
+papel higiênico	toilet paper
+pasta de dente	toothpaste
+pente	comb
+escova de cabelo	hairbrush
+barbeador	razor
+perfume	perfume bottle
+desodorante	deodorant
+caixa de papelão	cardboard box
+sacola plástica	plastic bag
+chave	key
+cadeado	padlock
+fechadura	door lock
+campainha	doorbell
+caixa de correio	mailbox
+regador	watering can
+# cozinha e utensílios
+copo	drinking glass
+caneca	mug
+prato	plate
+panela	cooking pot
+frigideira	frying pan
+chaleira	kettle
+bule	teapot
+garrafa térmica	thermos
+cafeteira	coffee maker
+liquidificador	blender
+batedeira	stand mixer
+fogão	stove
+lava-louças	dishwasher
+tábua de corte	cutting board
+concha	ladle
+espátula	spatula
+abridor de latas	can opener
+saca-rolhas	corkscrew
+ralador	grater
+peneira	sieve
+rolo de massa	rolling pin
+pote	food container
+lata	tin can
+jarra	pitcher
+guardanapo	napkin
+toalha de mesa	tablecloth
+avental	apron
+luva de cozinha	oven mitt
+pauzinhos	chopsticks
+canudo	drinking straw
+lancheira	lunch box
+filtro de água	water filter
+# alimentos e bebidas
+pão	bread
+queijo	cheese
+ovo	egg
+arroz	rice
+macarrão	pasta
+carne	meat
+frango	chicken meat
+peixe	fish
+camarão	shrimp
+salada	salad
+sopa	soup
+hambúrguer	hamburger
+batata frita	french fries
+batata	potato
+tomate	tomato
+cebola	onion
+alho	garlic
+pimentão	bell pepper
+pepino	cucumber
+alface	lettuce
+milho	corn
+abóbora	pumpkin
+cogumelo	mushroom
+morango	strawberry
+uva	grapes
+abacaxi	pineapple
+melancia	watermelon
+manga	mango
+limão	lemon
+pera	pear
+abacate	avocado
+coco	coconut
+biscoito	cookie
+chocolate	chocolate
+sorvete	ice cream
+pipoca	popcorn
+café	coffee
+chá	tea
+suco	juice
+leite	milk
+cerveja	beer
+vinho	wine
+refrigerante	soda can
+água mineral	water bottle
+# eletrônicos e escritório
+computador	desktop computer
+monitor	computer monitor
+tablet	tablet
+fone de ouvido	headphones
+fone sem fio	earbuds
+caixa de som	loudspeaker
+microfone	microphone
+câmera fotográfica	camera
+filmadora	video camera
+tripé	tripod
+projetor	projector
+impressora	printer
+roteador	wifi router
+carregador	phone charger
+cabo usb	usb cable
+pendrive	usb flash drive
+calculadora	calculator
+relógio de pulso	wristwatch
+relógio inteligente	smartwatch
+console de videogame	game console
+controle de videogame	game controller
+óculos de realidade virtual	vr headset
+drone	drone
+bateria	battery
+lanterna	flashlight
+rádio	radio
+telefone fixo	telephone
+caneta	pen
+lápis	pencil
+borracha	eraser
+caderno	notebook paper
+folha de papel	sheet of paper
+envelope	envelope
+grampeador	stapler
+clipe de papel	paper clip
+régua	ruler
+mochila escolar	school bag
+quadro branco	whiteboard
+lousa	chalkboard
+pasta de arquivo	file folder
+estojo	pencil case
+calendário	calendar
+mapa	map
+globo terrestre	globe
+jornal	newspaper
+revista	magazine
+cartão de crédito	credit card
+carteira	wallet
+dinheiro	money
+moeda	coin
+# roupas e acessórios
+camiseta	t-shirt
+camisa	shirt
+calça	pants
+calça jeans	jeans
+bermuda	shorts
+saia	skirt
+vestido	dress
+casaco	coat
+jaqueta	jacket
+moletom	hoodie
+suéter	sweater
+terno	suit
+meia	sock
+sapato	shoe
+tênis	sneakers
+sandália	sandal
+chinelo	flip-flops
+bota	boot
+chapéu	hat
+boné	cap
+gorro	beanie
+cachecol	scarf
+luvas	gloves
+cinto	belt
+óculos	eyeglasses
+óculos de sol	sunglasses
+colar	necklace
+brinco	earring
+anel	ring
+pulseira	bracelet
+máscara facial	face mask
+capacete	helmet
+uniforme	uniform
+# ferramentas e construção
+martelo	hammer
+chave de fenda	screwdriver
+chave inglesa	wrench
+alicate	pliers
+furadeira	electric drill
+serrote	hand saw
+fita métrica	tape measure
+trena	measuring tape
+parafuso	screw
+prego	nail
+pá	shovel
+enxada	hoe
+ancinho	rake
+carrinho de mão	wheelbarrow
+escada de mão	ladder
+pincel	paintbrush
+rolo de pintura	paint roller
+lata de tinta	paint can
+cone de trânsito	traffic cone
+extintor de incêndio	fire extinguisher
+mangueira	garden hose
+corda	rope
+caixa de ferramentas	toolbox
+tijolo	brick
+# veículos e rua
+bicicleta elétrica	electric bicycle
+patinete	kick scooter
+motoneta	motor scooter
+van	van
+ambulância	ambulance
+caminhão de bombeiros	fire truck
+viatura de polícia	police car
+táxi	taxi
+trator	tractor
+escavadeira	excavator
+guindaste	crane
+helicóptero	helicopter
+navio	ship
+canoa	canoe
+caiaque	kayak
+veleiro	sailboat
+jet ski	jet ski
+metrô	subway train
+bonde	tram
+pneu	tire
+volante	steering wheel
+placa de carro	license plate
+placa de trânsito	traffic sign
+poste de luz	street lamp
+ponte	bridge
+prédio	building
+casa	house
+cerca	fence
+portão	gate
+faixa de pedestres	crosswalk
+estacionamento	parking lot
+# animais
+peixe de aquário	aquarium fish
+tartaruga	turtle
+coelho	rabbit
+hamster	hamster
+rato	rat
+galinha	chicken
+pato	duck
+ganso	goose
+pombo	pigeon
+papagaio	parrot
+coruja	owl
+águia	eagle
+pinguim	penguin
+cabra	goat
+porco	pig
+burro	donkey
+camelo	camel
+leão	lion
+tigre	tiger
+macaco	monkey
+gorila	gorilla
+raposa	fox
+lobo	wolf
+cervo	deer
+canguru	kangaroo
+golfinho	dolphin
+baleia	whale
+tubarão	shark
+polvo	octopus
+caranguejo	crab
+cobra	snake
+lagarto	lizard
+sapo	frog
+borboleta	butterfly
+abelha	bee
+formiga	ant
+aranha	spider
+mosquito	mosquito
+# natureza e lugares
+árvore	tree
+flor	flower
+rosa	rose
+girassol	sunflower
+cacto	cactus
+folha	leaf
+grama	grass
+pedra	rock
+montanha	mountain
+praia	beach
+mar	sea
+rio	river
+lago	lake
+cachoeira	waterfall
+nuvem	cloud
+sol	sun
+lua	moon
+neve	snow
+fogo	fire
+fumaça	smoke
+# esportes, lazer e música
+bola de futebol	soccer ball
+bola de basquete	basketball
+bola de vôlei	volleyball
+bola de tênis	tennis ball
+trave de gol	soccer goal
+cesta de basquete	basketball hoop
+raquete de pingue-pongue	ping pong paddle
+haltere	dumbbell
+esteira ergométrica	treadmill
+bicicleta ergométrica	exercise bike
+tapete de ioga	yoga mat
+patins	roller skates
+barraca de camping	tent
+saco de dormir	sleeping bag
+vara de pescar	fishing rod
+boia	buoy
+piscina	swimming pool
+balanço	swing
+escorregador	slide
+brinquedo	toy
+boneca	doll
+carrinho de brinquedo	toy car
+quebra-cabeça	jigsaw puzzle
+dado	dice
+baralho	playing cards
+tabuleiro de xadrez	chessboard
+balão	balloon
+presente	gift box
+violão	acoustic guitar
+guitarra	electric guitar
+piano	piano
+teclado musical	electronic keyboard
+bateria musical	drum kit
+violino	violin
+flauta	flute
+saxofone	saxophone
+trompete	trumpet
+# saúde e outros
+remédio	medicine pills
+seringa	syringe
+termômetro	thermometer
+curativo	bandage
+cadeira de rodas	wheelchair
+muleta	crutch
+bengala	walking cane
+carrinho de bebê	baby stroller
+mamadeira	baby bottle
+chupeta	pacifier
+berço	crib
+carrinho de supermercado	shopping cart
+cesta	basket
+etiqueta	price tag
+bandeira	flag
+cartaz	poster
+placa	sign
+tela	screen

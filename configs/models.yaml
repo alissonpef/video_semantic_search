@@ -1,0 +1,17 @@
+# Model IDs and revisions by profile. Use ctrlf models pin to update Hub revisions.
+cpu:
+  visual: {hf_id: google/siglip2-base-patch16-224, revision: "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2", runtime: torch, device: cpu}
+  text_speech: {hf_id: intfloat/multilingual-e5-small, revision: "614241f622f53c4eeff9890bdc4f31cfecc418b3"}
+  asr: {name: small, compute_type: int8}
+  detector: {model: rfdetr-nano, weights: models/onnx/rfdetr_nano.onnx, runtime: onnx}
+  vlm_local: qwen3-vl:2b
+gpu:
+  visual: {hf_id: google/siglip2-base-patch16-224, revision: "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2", runtime: torch, device: cuda, dtype: float16}
+  text_speech: {hf_id: intfloat/multilingual-e5-small, revision: "614241f622f53c4eeff9890bdc4f31cfecc418b3"}
+  asr: {name: turbo, compute_type: int8_float16}
+  detector: {model: rfdetr-nano, runtime: torch}
+  vlm_local: qwen3-vl:4b
+gpu-small:
+  inherits: gpu
+  asr: {name: small, compute_type: int8_float16}
+  vlm_local: qwen3-vl:2b
