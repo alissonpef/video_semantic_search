@@ -1,0 +1,5 @@
+[
+  {"t_start": 0.0, "t_end": 3.5, "text": "Hoje vamos falar sobre gradiente descendente.", "lang": "pt"},
+  {"t_start": 4.0, "t_end": 7.5, "text": "A taxa de aprendizado controla o tamanho do passo.", "lang": "pt"},
+  {"t_start": 8.0, "t_end": 11.5, "text": "Overfitting acontece quando o modelo decora os dados.", "lang": "pt"}
+]

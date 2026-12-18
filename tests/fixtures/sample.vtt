@@ -1,0 +1,32 @@
+WEBVTT
+Kind: captions
+Language: pt
+
+STYLE
+::cue { color: white; }
+
+NOTE legenda automática do YouTube (roll-up)
+
+00:00:00.000 --> 00:00:02.310 align:start position:0%
+ 
+hoje<00:00:00.320><c> vamos</c><00:00:00.640><c> falar</c><00:00:01.000><c> de</c><00:00:01.300><c> gradiente</c>
+
+00:00:02.310 --> 00:00:02.320 align:start position:0%
+hoje vamos falar de gradiente
+ 
+
+00:00:02.320 --> 00:00:05.000 align:start position:0%
+hoje vamos falar de gradiente
+a<00:00:02.800><c> taxa</c><00:00:03.000><c> &amp;</c><00:00:03.400><c> o</c><00:00:03.600><c> passo</c>
+
+00:00:05.000 --> 00:00:05.010 align:start position:0%
+a taxa &amp; o passo
+ 
+
+00:05.010 --> 00:08.000 align:start position:0%
+a taxa &amp; o passo
+<c.colorE5E5E5>o</c><00:00:05.500><c> modelo</c><00:00:06.000><c> n&atilde;o</c><00:00:06.500><c> decora&nbsp;dados</c>
+
+cue-5
+01:00:00.000 --> 01:00:01.500
+<v Narrador>fim &lt;sem tags&gt;</v>
