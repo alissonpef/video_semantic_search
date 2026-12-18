@@ -656,7 +656,7 @@ requires-dist = [
     { name = "transformers", specifier = ">=4.50" },
     { name = "tzdata", specifier = ">=2026.6" },
     { name = "urllib3" },
-    { name = "uvicorn", extras = ["standard"], specifier = ">=0.30" },
+    { name = "uvicorn", extras = ["standard"], specifier = ">=0.57.0" },
     { name = "websockets" },
     { name = "yt-dlp" },
     { name = "yt-dlp-ejs" },
