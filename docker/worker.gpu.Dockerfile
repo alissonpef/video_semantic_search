@@ -1,5 +1,5 @@
 # CUDA and cuDNN serve CTranslate2. Torch brings its locked CUDA runtime.
-FROM nvidia/cuda:12.6.3-cudnn-runtime-ubuntu22.04@sha256:5f0d2d827f6436b3cb7468fd8acbdc8c1d41261614e579ae49afe6141da51133 AS base
+FROM nvidia/cuda:13.5.1-cudnn-runtime-ubuntu22.04@sha256:666aacbb09c8c04def4fd59def15d032328415337170351e1d39f505aeb65d12 AS base
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     UV_LINK_MODE=copy \
