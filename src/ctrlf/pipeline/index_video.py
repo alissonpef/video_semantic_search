@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import sqlite3
 import time
 from typing import Any
@@ -31,11 +30,10 @@ from ctrlf.schemas.tasks import IndexVideoTask
 from ctrlf.schemas.videos import VideoStatus
 
 log = logging.getLogger(__name__)
-FAIL_AT_STAGE_ENV = "CTRLF_FAIL_AT_STAGE"  # injeção de falha para testes de retry (A2.8)
 
 
 class InjectedFailure(RuntimeError):
-    """Falha injetada por ``CTRLF_FAIL_AT_STAGE`` (somente testes)."""
+    """Failure injected by ``CTRLF_FAIL_AT_STAGE`` (tests only)."""
 
 
 def _error_for(exc: Exception, stage: Stage) -> JobError:
@@ -149,7 +147,7 @@ def execute(
 ) -> JobStatus:
     """Executa (ou retoma) a indexação. Nunca levanta: o resultado fica em ``jobs``."""
     jobs, videos, control = JobRepo(conn), VideoRepo(conn), JobControl(conn)
-    fail_at = fail_at if fail_at is not None else os.environ.get(FAIL_AT_STAGE_ENV)
+    fail_at = fail_at if fail_at is not None else rt.settings.ctrlf_fail_at_stage
     stages = active_stages(task)
     done = jobs.stages_done(task.job_id) if task.resume else []
     reporter = CancellableReporter(

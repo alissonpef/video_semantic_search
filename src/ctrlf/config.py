@@ -67,6 +67,7 @@ class Settings(BaseSettings):
 
     ctrlf_profile: Profile = "cpu"
     ctrlf_fake_models: bool = False
+    ctrlf_fail_at_stage: str | None = None
 
     data_dir: Path = Path("/data")
     sqlite_path: Path | None = None
