@@ -1,8 +1,8 @@
 # SigLIP ONNX on CPU
 
 The existing synthetic benchmark compared Torch and ONNX Runtime on 64 frames.
-It recorded cosine parity of 1.000000 and a CPU speedup between 1.15? and 1.26?,
-below the 1.30? acceptance target. These synthetic results do not measure
+It recorded cosine parity of 1.000000 and a CPU speedup between 1.15x and 1.26x,
+below the 1.30x acceptance target. These synthetic results do not measure
 quality on a real video library.
 
 Reproduce the comparison with `uv run ctrlf models export --model siglip2`

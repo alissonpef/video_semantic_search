@@ -294,7 +294,7 @@ Contribuições são bem-vindas. Siga o fluxo abaixo:
 1. Faça um fork do projeto
 2. Crie sua branch (`git checkout -b feature/minha-funcionalidade`)
 3. Rode `uv run poe check` para garantir que lint, tipagem, testes e auditoria passam
-4. Faça commit das suas alterações (`git commit -m 'feat: adiciona xyz'`)
+4. Faça commit das suas alterações (`git commit -m 'feat: add xyz'`)
 5. Faça push para a branch (`git push origin feature/minha-funcionalidade`)
 6. Abra um **Pull Request**
 

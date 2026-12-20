@@ -1,10 +1,10 @@
 /* ==========================================================================
-   Ctrl+F para Vídeos — Design System (DESIGN.md)
-   Superfície Operate · Sala de Corte (Dark padrão + Light estúdio)
+   Video Semantic Search — Design System
+   Operate Surface · Cutting Room (Dark default + Light studio)
    ========================================================================== */
 
 :root {
-  /* Neutros — Carbono / Grafite acromático (sem viés azul-ardósia) */
+  /* Neutrals — achromatic carbon/graphite (no slate-blue bias) */
   --bg-canvas: #0e0e10;
   --bg-rail: #141417;
   --bg-surface: #18181b;
@@ -15,20 +15,20 @@
   --border-subtle: #27272c;
   --border-strong: #3a3a42;
 
-  /* Texto — WCAG AA verificado */
+  /* Text — WCAG AA verified */
   --fg-primary: #f4f4f6;
   --fg-secondary: #adadb8;
   --fg-muted: #848491;
   --fg-on-accent: #ffffff;
 
-  /* Destaque — Signal Crimson (YouTube / Broadcast) */
+  /* Accent — Signal Crimson (YouTube / Broadcast) */
   --accent: #d32f2f;
   --accent-hover: #e03c3c;
   --accent-text: #f26161;
   --accent-soft: rgba(211, 47, 47, 0.15);
   --accent-border: rgba(242, 97, 97, 0.35);
 
-  /* Semânticas */
+  /* Semantic colors */
   --ok: #34d399;
   --ok-soft: rgba(52, 211, 153, 0.14);
   --warn: #f5b041;
@@ -38,7 +38,7 @@
   --speech: #5ec2d1;
   --speech-soft: rgba(94, 194, 209, 0.14);
 
-  /* Tipografia (100% local, sem CDN) */
+  /* Typography (100% local, no CDN) */
   --font-sans:
     "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont,
     "Helvetica Neue", Arial, sans-serif;
@@ -51,17 +51,17 @@
   --text-sm: 0.875rem;
   --text-xs: 0.75rem;
 
-  /* Raios */
+  /* Border radii */
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 10px;
   --radius-pill: 999px;
 
-  /* Elevação — somente popovers/toasts usam sombra; cards usam borda 1px */
+  /* Elevation — only popovers/toasts use shadows; cards use 1px borders */
   --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
 
-  /* Movimento */
+  /* Motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --t-fast: 150ms;
   --t-base: 200ms;

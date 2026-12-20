@@ -40,4 +40,3 @@ its licensing and the intended distribution before running or releasing derived 
 [City Pedestrians](../../tests/fixtures/city-pedestrians.mp4) is an eight-second excerpt of Coverr’s [Big City Life](https://commons.wikimedia.org/wiki/File:Big_City_Life.webm), made available under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The excerpt starts two seconds into the original and is encoded as a silent H.264 MP4 at 720 × 406 and 24 fps. Use it to explore visual search, tracking, and playback. The generated color-scene fixture still drives deterministic search and timing assertions.
 
 Fixture SHA-256: `6b0cdba33879c26bb26daeb50e9d90afd547c525729d580a176e607f3d66e535`.
-
