@@ -1,10 +1,10 @@
-# Allowlist de licenças para dependências Python do serviço (PRD RNF-16).
-# Usada por `pip-licenses --from=mixed --partial-match --allow-only=...` no job `licenses` do CI.
-# Linhas iniciadas por `#` e linhas em branco são ignoradas.
+# License allowlist for runtime Python dependencies.
+# Used by `pip-licenses --from=mixed --partial-match --allow-only=...` in the CI `licenses` job.
+# Lines starting with `#` and blank lines are ignored.
 #
-# Base normativa (RNF-16): MIT, BSD, Apache-2.0, ISC, PSF, MPL-2.0, LGPL, CC0.
-# Variantes abaixo refletem grafias encontradas em metadados PyPI de pacotes permissivos
-# (justificadas em docs/DECISIONS.md, D-ADR-18). AGPL/GPL/PML/NC são estritamente proibidas.
+# Allowed families: MIT, BSD, Apache-2.0, ISC, PSF, MPL-2.0, LGPL, CC0.
+# Variants below reflect metadata spellings found on PyPI for permissive packages
+# (see docs/adr/0018-check-runtime-license-policy.md). AGPL/GPL/PML/NC are strictly forbidden.
 MIT
 BSD
 Apache

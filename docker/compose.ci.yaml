@@ -1,5 +1,5 @@
-# Override para CI e smoke tests e2e sem GPU e sem Ollama (PRD 3.1 / 6.8).
-# Uso: docker compose -f compose.yaml -f compose.ci.yaml up -d --build
+# Override for CI and end-to-end smoke tests without GPU or Ollama.
+# Usage: docker compose -f compose.yaml -f compose.ci.yaml up -d --build
 services:
   redis:
     restart: "no"

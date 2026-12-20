@@ -1,16 +1,16 @@
-"""E12 (v2, opcional): latência do YOLO26n em CPU via ONNX e concordância com o RF-DETR-N.
+"""E12 (v2, optional): YOLO26n CPU latency via ONNX and agreement with RF-DETR-N.
 
-Roda SÓ no ambiente separado deste diretório (Ultralytics é AGPL-3.0):
+Runs ONLY in the separate environment under this directory (Ultralytics is AGPL-3.0):
 
-    cd third_party_baselines/ultralytics
+    cd third_party/ultralytics
     uv sync
-    uv run python bench_yolo26n.py --frames ../../data/e12/frames \
+    uv run python bench_yolo26n.py --frames ../../data/e12/frames \\
         --out ../../eval/results/e12_yolo.json --compare ../../data/e12/rfdetr_detections.json
 
-``--frames``: diretório com os 256 JPGs do golden (exportados pelo ambiente principal).
-``--compare``: JSON ``{"<arquivo>.jpg": [[x1, y1, x2, y2, "classe", conf], ...]}`` com as
-detecções do RF-DETR-N nos mesmos frames; conta detecções concordantes (mesma classe, IoU ≥ 0,5).
-Este script não importa ``ctrlf`` e ``ctrlf`` não importa este script.
+``--frames``: directory containing the 256 golden JPG frames (exported by the main environment).
+``--compare``: JSON ``{"<file>.jpg": [[x1, y1, x2, y2, "class", conf], ...]}`` with RF-DETR-N
+detections on the same frames; counts matching detections (same class, IoU >= 0.5).
+This script does not import ``ctrlf`` and ``ctrlf`` does not import this script.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ def box_iou(a: list[float], b: list[float]) -> float:
 
 
 def agreement(ours: list[list], theirs: list[list]) -> int:  # type: ignore[type-arg]
-    """Pareamento guloso 1-para-1: mesma classe e IoU ≥ 0,5."""
+    """Greedy 1-to-1 matching: same class and IoU >= 0.5."""
     used: set[int] = set()
     matched = 0
     for a in ours:
@@ -56,20 +56,20 @@ def percentile(values: list[float], p: float) -> float:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--frames", type=Path, required=True)
-    ap.add_argument("--weights", default="yolo26n.pt", help="baixado pela Ultralytics [NV]")
+    ap.add_argument("--weights", default="yolo26n.pt", help="downloaded by Ultralytics")
     ap.add_argument("--conf", type=float, default=0.4)
     ap.add_argument("--compare", type=Path, default=None)
     ap.add_argument("--out", type=Path, default=Path("e12_yolo.json"))
     args = ap.parse_args()
     frames = sorted(args.frames.glob("*.jpg"))
     if not frames:
-        print(f"sem frames em {args.frames} (PENDENTE usuário)", file=sys.stderr)
+        sys.stderr.write(f"no frames found in {args.frames}\n")
         return 2
-    from ultralytics import YOLO
+    from ultralytics import YOLO  # noqa: PLC0415
 
-    onnx_path = YOLO(args.weights).export(format="onnx")  # CPU ONNX, como o RF-DETR-N
+    onnx_path = YOLO(args.weights).export(format="onnx")  # CPU ONNX, matching RF-DETR-N
     model = YOLO(onnx_path)
-    model.predict(str(frames[0]), conf=args.conf, verbose=False)  # aquecimento
+    model.predict(str(frames[0]), conf=args.conf, verbose=False)  # warm-up
     latencies, detections = [], {}
     for frame in frames:
         t0 = time.perf_counter()
@@ -92,8 +92,9 @@ def main() -> int:
             agreement(detections[k], theirs.get(k, [])) for k in detections
         )
         report["n_detections_rfdetr"] = sum(len(v) for v in theirs.values())
-    args.out.write_text(json.dumps(report, indent=2), encoding="utf-8")
-    print(json.dumps(report, indent=2))
+    payload = json.dumps(report, indent=2)
+    args.out.write_text(payload, encoding="utf-8")
+    sys.stdout.write(f"{payload}\n")
     return 0
 
 

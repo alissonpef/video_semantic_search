@@ -34,7 +34,6 @@ coverage.xml
 
 # Web
 /frontend/node_modules/
-/frontend/.next/
 /frontend/dist/
 
 # Generated fixtures and local executables

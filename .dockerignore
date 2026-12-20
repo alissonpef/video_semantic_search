@@ -1,5 +1,4 @@
 .git
-.audit
 .venv
 .tools
 **/__pycache__

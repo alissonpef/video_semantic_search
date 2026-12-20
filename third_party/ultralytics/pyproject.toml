@@ -1,10 +1,11 @@
-# Ambiente uv SEPARADO para o baseline YOLO26n (E12, v2 opcional).
-# Ultralytics é AGPL-3.0: este diretório nunca é importado por src/ nem entra no uv.lock principal.
-#   cd third_party_baselines/ultralytics && uv sync && uv run python bench_yolo26n.py --help
+# SEPARATE uv environment for the YOLO26n baseline (E12, optional v2).
+# Ultralytics is AGPL-3.0: this directory is never imported by src/ and is excluded from the main uv.lock.
+# Uses Python 3.11 for compatibility with pinned upstream baseline wheels.
+#   cd third_party/ultralytics && uv sync && uv run python bench_yolo26n.py --help
 [project]
 name = "ctrlf-baseline-ultralytics"
 version = "0.0.0"
-description = "Baseline isolado YOLO26n (Ultralytics, AGPL-3.0) para o experimento E12."
+description = "Isolated YOLO26n baseline (Ultralytics, AGPL-3.0) for experiment E12."
 requires-python = ">=3.11,<3.12"
 license = { text = "AGPL-3.0-only" }
 dependencies = [
