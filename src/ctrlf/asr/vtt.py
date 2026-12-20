@@ -1,8 +1,9 @@
-"""Parser WebVTT (legendas do YouTube) e remoção das linhas repetidas do modo roll-up (RF-19).
+"""WebVTT parser (YouTube captions) and roll-up line deduplication (RF-19).
 
-As legendas automáticas do YouTube chegam em "roll-up": cada cue repete a linha anterior e
-acrescenta a nova, com marcações por palavra (``<00:00:01.000><c> palavra</c>``) e cues de
-transição de ~10 ms que só repetem o texto. ``dedup_rollup`` devolve só o texto novo de cada cue.
+Automatic YouTube captions arrive in "roll-up" mode: each cue repeats the previous line and
+appends the new one, with per-word timing tags (``<00:00:01.000><c> word</c>``) and ~10 ms
+transition cues that only repeat existing text. ``dedup_rollup`` returns only the new text
+from each cue.
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ _SKIP_BLOCKS = ("NOTE", "STYLE", "REGION")
 class VttCue:
     start: float
     end: float
-    lines: tuple[str, ...]  # texto limpo (sem tags/entidades), sem linhas vazias
+    lines: tuple[str, ...]  # clean text (no tags/entities), no empty lines
 
     @property
     def text(self) -> str:
@@ -32,10 +33,10 @@ class VttCue:
 
 
 def parse_timestamp(value: str) -> float:
-    """``hh:mm:ss.mmm`` ou ``mm:ss.mmm`` (horas opcionais; aceita vírgula) → segundos."""
+    """``hh:mm:ss.mmm`` or ``mm:ss.mmm`` (optional hours; comma accepted) → seconds."""
     match = _TIMESTAMP.match(value.strip())
     if match is None:
-        raise ValueError(f"timestamp WebVTT inválido: {value!r}")
+        raise ValueError(f"invalid WebVTT timestamp: {value!r}")
     hours, minutes, seconds, millis = match.groups()
     return (
         int(hours or 0) * 3600 + int(minutes) * 60 + int(seconds) + int(millis.ljust(3, "0")) / 1000
@@ -43,14 +44,14 @@ def parse_timestamp(value: str) -> float:
 
 
 def clean_text(line: str) -> str:
-    """Remove tags inline (``<c>``, ``<v Fulano>``, ``<i>``, timestamps) e decodifica entidades."""
+    """Strip inline tags (``<c>``, ``<v Speaker>``, ``<i>``, timestamps) and unescape entities."""
     without_tags = _TAG.sub("", line)
     text = html.unescape(without_tags).replace("\u00a0", " ")
     return _SPACES.sub(" ", text).strip()
 
 
 def has_inline_timing(raw: str) -> bool:
-    """Marcações por palavra (``<00:00:01.000>``) só existem nas legendas automáticas."""
+    """Per-word timing tags (``<00:00:01.000>``) appear only in automatic captions."""
     return bool(_INLINE_TIMING.search(raw))
 
 
@@ -70,7 +71,7 @@ def _parse_cue(timing: str, body: list[str]) -> VttCue | None:
 
 
 def _parse_block(lines: list[str]) -> list[VttCue]:
-    """Um bloco pode ter mais de um cue se o separador for uma linha só com espaços."""
+    """A block may contain multiple cues if separated by a whitespace-only line."""
     arrows = [i for i, line in enumerate(lines) if "-->" in line]
     cues = []
     for n, i in enumerate(arrows):
@@ -82,16 +83,16 @@ def _parse_block(lines: list[str]) -> list[VttCue]:
 
 
 def parse_vtt(raw: str) -> list[VttCue]:
-    """Cues em ordem de início. Ignora cabeçalho, ``NOTE``, ``STYLE``, ``REGION`` e cues vazios."""
+    """Cues ordered by start time. Ignores header, ``NOTE``, ``STYLE``, ``REGION``, and blanks."""
     text = raw.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
-    # Só linhas vazias de verdade separam blocos: o YouTube põe linhas com " " dentro dos cues.
+    # Only truly empty lines separate blocks: YouTube inserts lines with " " inside cues.
     blocks = re.split(r"\n{2,}", text)
     cues: list[VttCue] = []
     for i, block in enumerate(blocks):
         lines = block.split("\n")
         first = lines[0].strip() if lines else ""
         if i == 0 and first.startswith("WEBVTT"):
-            lines = lines[1:]  # cabeçalho; metadados (Kind:, Language:) não têm "-->"
+            lines = lines[1:]  # header; metadata (Kind:, Language:) contains no "-->"
             if not any("-->" in line for line in lines):
                 continue
         if first.startswith(_SKIP_BLOCKS):
@@ -101,7 +102,7 @@ def parse_vtt(raw: str) -> list[VttCue]:
 
 
 def _overlap(previous: Sequence[str], current: Sequence[str]) -> int:
-    """Maior ``k`` tal que as ``k`` primeiras linhas de ``current`` repetem o fim de
+    """Largest ``k`` such that the first ``k`` lines of ``current`` repeat the end of
     ``previous``."""
     for k in range(min(len(previous), len(current)), 0, -1):
         if tuple(previous[-k:]) == tuple(current[:k]):
@@ -110,7 +111,7 @@ def _overlap(previous: Sequence[str], current: Sequence[str]) -> int:
 
 
 def dedup_rollup(cues: Sequence[VttCue]) -> list[VttCue]:
-    """Mantém só as linhas novas de cada cue; cues que só repetem texto estendem o anterior."""
+    """Keep only new lines from each cue; duplicate-only cues extend the previous one."""
     out: list[VttCue] = []
     previous: tuple[str, ...] = ()
     for cue in cues:
@@ -128,7 +129,7 @@ _MIN_CUES = 2
 
 
 def rollup_ratio(cues: Sequence[VttCue]) -> float:
-    """Fração de cues cujo início repete o fim do cue anterior (padrão das legendas automáticas)."""
+    """Fraction of cues whose start repeats the end of the previous cue (auto-caption pattern)."""
     if len(cues) < _MIN_CUES:
         return 0.0
     repeated = sum(_overlap(a.lines, b.lines) > 0 for a, b in itertools.pairwise(cues))

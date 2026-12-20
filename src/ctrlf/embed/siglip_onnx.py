@@ -1,10 +1,10 @@
-"""SigLIP 2 via ONNX Runtime (D-12): mesmas assinaturas e pré-processamento do ``siglip_torch``.
+"""SigLIP 2 via ONNX Runtime (D-12): same signatures and preprocessing as ``siglip_torch``.
 
-As torres de imagem e de texto são exportadas separadamente (``ctrlf.tools.export_onnx``) para
-``{onnx_dir}/{slug}/vision.onnx`` e ``text.onnx``, com eixo de batch dinâmico. O pré-processamento
-reusa o ``AutoProcessor`` do ``transformers`` (mesma revisão fixada), então o único ponto que muda
-em relação ao PyTorch é o motor de inferência. O ``meta.json`` gravado no export guarda modelo e
-revisão; carregar um export de outra revisão é recusado (outro espaço vetorial).
+The image and text towers are exported separately (``ctrlf.tools.export_onnx``) to
+``{onnx_dir}/{slug}/vision.onnx`` and ``text.onnx``, with a dynamic batch axis. Preprocessing
+reuses ``AutoProcessor`` from ``transformers`` (same pinned revision), so the only difference
+from PyTorch is the inference engine. ``meta.json`` written during export stores the model and
+revision; loading an export from another revision is refused (different vector space).
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ OPSET = 17
 VISION_FILE = "vision.onnx"
 TEXT_FILE = "text.onnx"
 META_FILE = "meta.json"
-EXPORT_HINT = "Gere com: uv run ctrlf models export --model siglip2 --out {out}"
+EXPORT_HINT = "Generate with: uv run ctrlf models export --model siglip2 --out {out}"
 
 
 def export_dir(onnx_dir: Path, slug: str) -> Path:
@@ -41,11 +41,11 @@ def export_dir(onnx_dir: Path, slug: str) -> Path:
 def _physical_cores() -> int:
     import psutil  # noqa: PLC0415
 
-    return int(psutil.cpu_count(logical=False) or 0)  # 0 = padrão do ONNX Runtime
+    return int(psutil.cpu_count(logical=False) or 0)  # 0 = ONNX Runtime default
 
 
 def providers_for(device: str) -> list[str]:
-    """CUDA EP só se pedido e disponível (perfil gpu com ``onnxruntime-gpu``); senão CPU EP."""
+    """CUDA EP only when requested and available (gpu profile w/ ``onnxruntime-gpu``); else CPU."""
     ort = import_module("onnxruntime")
 
     available = ort.get_available_providers()
@@ -55,9 +55,10 @@ def providers_for(device: str) -> list[str]:
 
 
 class SiglipOnnxEmbedder:
-    """Implementa ``ImageEmbedder`` e ``VisualTextEmbedder`` com sessões ONNX preguiçosas.
+    """Implements ``ImageEmbedder`` and ``VisualTextEmbedder`` with lazy ONNX sessions.
 
-    A API só usa a torre de texto e o worker só a de imagem: cada sessão é criada no primeiro uso.
+    The API uses only the text tower and the worker only the image tower: each session is created
+    on first use.
     """
 
     dim = VISUAL_DIM
@@ -84,12 +85,12 @@ class SiglipOnnxEmbedder:
         return export_dir(self.onnx_dir, self.slug)
 
     def logit_scale(self) -> float:
-        """``exp(logit_scale)`` do SigLIP, usado no softmax do zero-shot do ``/identify``.
+        """SigLIP ``exp(logit_scale)`` used in the zero-shot softmax for ``/identify``.
 
-        As torres ONNX não carregam esse escalar: ele vem do ``meta.json`` (exports feitos por
-        ``export_siglip``) ou, em exports antigos sem o campo, do checkpoint fixado (uma vez).
-        Sem isso o zero-shot usaria a escala padrão dos fakes e as probabilidades sairiam
-        achatadas (confiança sempre "baixa").
+        The ONNX towers do not carry this scalar: it comes from ``meta.json`` (exports created by
+        ``export_siglip``) or, for older exports missing the field, from the pinned checkpoint
+        (once). Without it, zero-shot would fall back to the fake default scale and probabilities
+        would be flattened (confidence always "low").
         """
         if self._logit_scale is None:
             meta_path = self.directory / META_FILE
@@ -97,7 +98,7 @@ class SiglipOnnxEmbedder:
             same_model = (meta.get("hf_id"), meta.get("revision")) == (self.hf_id, self.revision)
             value = meta.get("logit_scale") if same_model else None
             if value is None:
-                log.warning("meta.json sem logit_scale; lendo do checkpoint %s", self.hf_id)
+                log.warning("meta.json missing logit_scale; reading from checkpoint %s", self.hf_id)
                 value = checkpoint_logit_scale(self.hf_id, self.revision)
             self._logit_scale = float(value)
         return self._logit_scale
@@ -105,19 +106,19 @@ class SiglipOnnxEmbedder:
     def _missing(self, what: str) -> AppError:
         return AppError(
             ErrorCode.STAGE_FAILED,
-            f"Modelo ONNX do SigLIP ausente ou incompatível ({what}).",
+            f"SigLIP ONNX model missing or incompatible ({what}).",
             hint=EXPORT_HINT.format(out=self.onnx_dir),
         )
 
     def _check_meta(self) -> None:
         meta_path = self.directory / META_FILE
         if not meta_path.exists():
-            raise self._missing(f"{meta_path} não existe")
+            raise self._missing(f"{meta_path} does not exist")
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
         if (meta.get("hf_id"), meta.get("revision")) != (self.hf_id, self.revision):
             raise self._missing(
-                f"exportado de {meta.get('hf_id')}@{str(meta.get('revision'))[:8]},"
-                f" esperado {self.hf_id}@{self.revision[:8]}"
+                f"exported from {meta.get('hf_id')}@{str(meta.get('revision'))[:8]},"
+                f" expected {self.hf_id}@{self.revision[:8]}"
             )
 
     def _session(self, name: str) -> Any:
@@ -126,13 +127,13 @@ class SiglipOnnxEmbedder:
 
             path = self.directory / name
             if not path.exists():
-                raise self._missing(f"{path} não existe")
+                raise self._missing(f"{path} does not exist")
             self._check_meta()
             opts = ort.SessionOptions()
             opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-            # Núcleos físicos, como o torch: o padrão do ORT (lógicos) mediu ~10% mais lento.
+            # Physical cores, like torch: ORT's default (logical) measured ~10% slower.
             opts.intra_op_num_threads = _physical_cores()
-            log.info("carregando %s (%s)", path, ",".join(providers_for(self.device)))
+            log.info("loading %s (%s)", path, ",".join(providers_for(self.device)))
             self._sessions[name] = ort.InferenceSession(
                 str(path), sess_options=opts, providers=providers_for(self.device)
             )
@@ -186,7 +187,7 @@ def _exp_logit_scale(model: Any) -> float:
 
 
 def checkpoint_logit_scale(hf_id: str, revision: str) -> float:
-    """``exp(logit_scale)`` lido do checkpoint do Hugging Face (o modelo é descartado depois)."""
+    """``exp(logit_scale)`` read from the Hugging Face checkpoint (model is discarded afterward)."""
     from transformers import AutoModel  # noqa: PLC0415
 
     model = prefer_local(AutoModel.from_pretrained, hf_id, revision=revision)
@@ -220,10 +221,11 @@ def _tower_modules(model: Any) -> tuple[Any, Any]:
 
 
 def export_siglip(hf_id: str, revision: str, out_dir: Path, opset: int = OPSET) -> Path:
-    """Exporta as torres (FP32, batch dinâmico) para ``out_dir``; devolve o diretório.
+    """Export the towers (FP32, dynamic batch) to ``out_dir``; return the directory.
 
-    Usa o exportador TorchScript (``dynamo=False``): o dinâmico do torch 2.x exige ``onnxscript``
-    e não acrescenta nada aqui. Atenção ``eager`` evita depender do símbolo de SDPA no opset 17.
+    Uses the TorchScript exporter (``dynamo=False``): torch 2.x's dynamic exporter requires
+    ``onnxscript`` and adds nothing here. ``eager`` attention avoids depending on the SDPA op in
+    opset 17.
     """
     import torch  # noqa: PLC0415
     from transformers import AutoModel, AutoProcessor  # noqa: PLC0415
@@ -248,7 +250,7 @@ def export_siglip(hf_id: str, revision: str, out_dir: Path, opset: int = OPSET) 
             (vision, pixels, "pixel_values", VISION_FILE),
             (text, ids, "input_ids", TEXT_FILE),
         ):
-            log.info("exportando %s (opset %d)", file, opset)
+            log.info("exporting %s (opset %d)", file, opset)
             torch.onnx.export(
                 module,
                 (arg,),
@@ -266,7 +268,7 @@ def export_siglip(hf_id: str, revision: str, out_dir: Path, opset: int = OPSET) 
         "opset": opset,
         "dtype": "float32",
         "text_max_length": TEXT_MAX_LENGTH,
-        "logit_scale": _exp_logit_scale(model),  # zero-shot do /identify (fora das torres)
+        "logit_scale": _exp_logit_scale(model),  # /identify zero-shot (outside the towers)
         "torch": torch.__version__,
     }
     (out_dir / META_FILE).write_text(json.dumps(meta, indent=2), encoding="utf-8")

@@ -1,4 +1,4 @@
-"""Detecção de cenas com PySceneDetect (``AdaptiveDetector``)."""
+"""Scene detection using PySceneDetect (``AdaptiveDetector``)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import itertools
 from dataclasses import dataclass
 from pathlib import Path
 
-MIN_SCENE_S = 0.05  # cenas menores que isso são fundidas à vizinha
+MIN_SCENE_S = 0.05  # shorter scenes are merged into their neighbor
 
 
 @dataclass(frozen=True)
@@ -21,9 +21,9 @@ class SceneSpan:
 
 
 def normalize_scenes(cuts: list[tuple[float, float]], duration_s: float) -> list[SceneSpan]:
-    """Garante cenas contíguas cobrindo ``[0, duration_s]``; sem cortes → uma cena."""
+    """Ensure contiguous scenes covering ``[0, duration_s]``; no cuts → single scene."""
     if duration_s <= 0:
-        raise ValueError("duration_s deve ser positivo")
+        raise ValueError("duration_s must be positive")
     boundaries = sorted({round(start, 3) for start, _ in cuts if 0 < start < duration_s})
     points = [0.0, *boundaries, round(duration_s, 3)]
     spans: list[tuple[float, float]] = []
@@ -36,7 +36,7 @@ def normalize_scenes(cuts: list[tuple[float, float]], duration_s: float) -> list
 
 
 def detect_scenes(path: Path | str, duration_s: float) -> list[SceneSpan]:
-    """Executa o ``AdaptiveDetector``; sem cortes, o vídeo inteiro é uma cena."""
+    """Run ``AdaptiveDetector``; if no cuts are found, the entire video is a single scene."""
     from scenedetect import AdaptiveDetector, detect  # noqa: PLC0415
 
     found = detect(str(path), AdaptiveDetector())

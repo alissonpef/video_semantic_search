@@ -1,4 +1,4 @@
-"""Contrato do golden set (seção 3.3): manifesto de vídeos + queries anotadas."""
+"""Golden set contract (section 3.3): video manifest + annotated queries."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from ctrlf.schemas.primitives import StrictModel
 
 VIDEO_COLUMNS = ("video_key", "source", "ref", "license", "sha256", "duration_s")
 SOURCES = {"upload", "youtube", "pexels", "dataset", "own"}
-# hashlib.hexdigest() é minúsculo; o --verify compara strings, então maiúsculas falhariam depois.
+# hashlib.hexdigest() is lowercase; --verify compares strings, so uppercase would fail later.
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
@@ -24,15 +24,15 @@ class VideoEntry(StrictModel):
     source: str
     ref: str = Field(min_length=1)
     license: str = Field(min_length=1)
-    sha256: str = ""  # vazio até o primeiro download; o --verify exige preenchido
+    sha256: str = ""  # empty until first download; --verify requires it to be populated
     duration_s: float = Field(gt=0)
 
     @model_validator(mode="after")
     def _check_source(self) -> VideoEntry:
         if self.source not in SOURCES:
-            raise ValueError(f"source inválido {self.source!r}; use um de {sorted(SOURCES)}")
+            raise ValueError(f"invalid source {self.source!r}; use one of {sorted(SOURCES)}")
         if self.sha256 and not _SHA256.fullmatch(self.sha256):
-            raise ValueError("sha256 deve ter 64 caracteres hexadecimais minúsculos")
+            raise ValueError("sha256 must be 64 lowercase hexadecimal characters")
         return self
 
 
@@ -44,7 +44,7 @@ class Interval(StrictModel):
     @model_validator(mode="after")
     def _check_order(self) -> Interval:
         if self.end <= self.start:
-            raise ValueError(f"intervalo inválido: start={self.start} >= end={self.end}")
+            raise ValueError(f"invalid interval: start={self.start} >= end={self.end}")
         return self
 
 
@@ -57,16 +57,16 @@ class GoldenQuery(StrictModel):
 
 
 def read_videos(path: Path) -> list[VideoEntry]:
-    # utf-8-sig: Excel/Bloco de Notas no Windows gravam BOM, que quebraria o cabeçalho.
+    # utf-8-sig: Excel/Notepad on Windows write a BOM, which would break the header.
     with path.open(encoding="utf-8-sig", newline="") as fh:
         reader = csv.DictReader(fh)
         if tuple(reader.fieldnames or ()) != VIDEO_COLUMNS:
-            raise ValueError(f"cabeçalho de {path.name} deve ser {','.join(VIDEO_COLUMNS)}")
+            raise ValueError(f"header of {path.name} must be {','.join(VIDEO_COLUMNS)}")
         return [VideoEntry.model_validate(row) for row in reader]
 
 
 def iter_queries(path: Path) -> Iterator[tuple[int, GoldenQuery | ValidationError | ValueError]]:
-    """Gera ``(nº da linha, query | erro)`` para cada linha não vazia do JSONL."""
+    """Yield ``(line number, query | error)`` for each non-empty line in the JSONL."""
     with path.open(encoding="utf-8-sig") as fh:
         for lineno, line in enumerate(fh, start=1):
             if not line.strip():

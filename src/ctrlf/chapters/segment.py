@@ -1,10 +1,10 @@
-"""Segmentação em capítulos (PRD 5.12, itens 1-3): score das fronteiras e seleção gulosa.
+"""Chapter segmentation (PRD 5.12, items 1-3): boundary scoring and greedy selection.
 
-``s_i = 0.5·(1 - cos(E_i, E_{i+1})) + 0.3·(1 - cos(T_antes, T_depois)) + 0.2·min(gap_i / 3 s, 1)``
+``s_i = 0.5*(1 - cos(E_i, E_{i+1})) + 0.3*(1 - cos(T_before, T_after)) + 0.2*min(gap_i / 3 s, 1)``
 
-- ``E``: embedding da cena (coleção ``scenes__*``); sem embedding, o termo visual vale 0.
-- ``T``: embedding e5 da fala nos 60 s antes/depois do corte; sem fala em um dos lados, 0.
-- ``gap``: silêncio ao redor do corte (0 se um segmento de fala atravessa o corte).
+- ``E``: scene embedding (``scenes__*`` collection); if missing, visual term is 0.
+- ``T``: e5 speech embedding in the 60 s before/after the cut; if speech is missing on a side, 0.
+- ``gap``: silence around the cut (0 if a speech segment spans the cut).
 """
 
 from __future__ import annotations
@@ -42,9 +42,9 @@ class Speech:
 
 @dataclass(frozen=True)
 class Boundary:
-    t: float  # instante do corte (início da cena i+1)
+    t: float  # cut timestamp (start of scene i+1)
     score: float
-    visual: float = 0.0  # termos já ponderados (diagnóstico)
+    visual: float = 0.0  # already weighted terms (diagnostic)
     text: float = 0.0
     gap: float = 0.0
 
@@ -61,7 +61,7 @@ class ChapterSpan:
 
 
 def target_count(duration_s: float) -> int:
-    """``N = clamp(round(duração / 120 s), 2, 15)`` (arredondamento half-up)."""
+    """``N = clamp(round(duration / 120 s), 2, 15)`` (half-up rounding)."""
     n = math.floor(duration_s / SECONDS_PER_CHAPTER + 0.5)
     return max(MIN_CHAPTERS, min(MAX_CHAPTERS, n))
 
@@ -69,12 +69,12 @@ def target_count(duration_s: float) -> int:
 def cosine(a: np.ndarray, b: np.ndarray) -> float:
     na, nb = float(np.linalg.norm(a)), float(np.linalg.norm(b))
     if na == 0 or nb == 0:
-        return 1.0  # sem informação: não conta como mudança
+        return 1.0  # no information: do not count as a change
     return float(np.dot(a, b) / (na * nb))
 
 
 def speech_gap(cut: float, speech: Sequence[Speech], duration_s: float) -> float:
-    """Silêncio (s) entre o fim da última fala antes do corte e o início da próxima depois dele."""
+    """Silence (s) between the end of the last speech before the cut and next speech after it."""
     if any(s.t_start < cut < s.t_end for s in speech):
         return 0.0
     before = [s.t_end for s in speech if s.t_end <= cut]
@@ -83,7 +83,7 @@ def speech_gap(cut: float, speech: Sequence[Speech], duration_s: float) -> float
 
 
 def context_text(cut: float, speech: Sequence[Speech], *, before: bool) -> str:
-    """Fala que intersecta ``[cut - 60, cut)`` (antes) ou ``[cut, cut + 60)`` (depois)."""
+    """Speech intersecting ``[cut - 60, cut)`` (before) or ``[cut, cut + 60)`` (after)."""
     lo, hi = (cut - CONTEXT_S, cut) if before else (cut, cut + CONTEXT_S)
     return " ".join(s.text for s in speech if s.t_end > lo and s.t_start < hi and s.text.strip())
 
@@ -102,7 +102,7 @@ def score_boundaries(
     duration_s: float,
     embed_texts: Callable[[list[str]], np.ndarray] | None,
 ) -> list[Boundary]:
-    """Um ``Boundary`` por corte entre cenas consecutivas."""
+    """One ``Boundary`` per cut between consecutive scenes."""
     ordered = sorted(scenes, key=lambda s: s.t_start)
     pairs = list(itertools.pairwise(ordered))
     contexts = [
@@ -134,17 +134,17 @@ def _fits(t: float, cuts: Sequence[float], start: float, end: float) -> bool:
 
 
 def _pieces(length: float) -> int:
-    """Mínimo de capítulos de até 300 s para cobrir ``length``."""
+    """Minimum number of chapters up to 300 s required to cover ``length``."""
     return max(1, math.ceil(length / MAX_CHAPTER_S - _EPS))
 
 
 def _efficient(t: float, a: float, b: float) -> bool:
-    """Quebrar em ``t`` não aumenta o mínimo de capítulos necessários em ``[a, b]``."""
+    """Splitting at ``t`` does not increase the minimum chapters needed for ``[a, b]``."""
     return _pieces(t - a) + _pieces(b - t) <= _pieces(b - a)
 
 
 def _middle_cut(a: float, b: float) -> float:
-    """O meio de ``[a, b]`` ou, se o meio desperdiçar capítulos, o ponto eficiente mais próximo."""
+    """Midpoint of ``[a, b]`` or, if it wastes chapters, the nearest efficient cut."""
     mid, k = (a + b) / 2, _pieces(b - a)
     options = []
     for j in sorted({k // 2, k - k // 2}):
@@ -156,10 +156,10 @@ def _middle_cut(a: float, b: float) -> float:
 def _split_long(
     cuts: list[float], boundaries: Sequence[Boundary], duration_s: float
 ) -> list[float]:
-    """Capítulo > 300 s: quebra no maior ``s_i`` interno (respeitando 45 s) ou ao meio.
+    """Chapter > 300 s: split at highest internal ``s_i`` (respecting 45 s) or at the midpoint.
 
-    Só são aceitas quebras "eficientes" (que não aumentam o mínimo de capítulos do trecho), para
-    que vídeos de até 75 min caibam em 15 capítulos (docs/adr/, capítulos)."""
+    Only "efficient" splits (not increasing the minimum chapters for the span) are accepted, so
+    videos up to 75 min fit within 15 chapters (see docs/adr/ for chapters)."""
     cuts = sorted(cuts)
     while True:
         edges = [0.0, *cuts, duration_s]
@@ -178,8 +178,8 @@ def _split_long(
 
 
 def select_cuts(boundaries: Sequence[Boundary], duration_s: float) -> list[float]:
-    """Quebras obrigatórias (> 300 s) primeiro; depois gulosa pelas maiores ``s_i`` até ``N - 1``
-    cortes no total, sem criar capítulo < 45 s. Assim N ≤ 15 sempre que a duração ≤ 75 min."""
+    """Mandatory splits (> 300 s) first; then greedily pick highest ``s_i`` up to ``N - 1``
+    total cuts without creating chapters < 45 s. Keeps N <= 15 for duration <= 75 min."""
     wanted = target_count(duration_s) - 1
     cuts = _split_long([], boundaries, duration_s)
     for b in sorted(boundaries, key=lambda x: (-x.score, x.t)):

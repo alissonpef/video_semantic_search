@@ -70,7 +70,7 @@ def test_eval_identify_without_annotations_exits_2(
 ) -> None:
     script = load_script("eval_identify")
     assert script.main(["--gt", str(tmp_path / "crops_gt.jsonl")]) == 2
-    assert "anotações ausentes" in capsys.readouterr().err
+    assert "missing annotations" in capsys.readouterr().err
     empty = tmp_path / "empty.jsonl"
     empty.write_text("\n", encoding="utf-8")
     assert script.main(["--gt", str(empty)]) == 2

@@ -1,9 +1,9 @@
-"""Tracking com ByteTrack (``trackers.ByteTrackTracker``, Apache-2.0) e agregação por track.
+"""Tracking with ByteTrack (``trackers.ByteTrackTracker``, Apache-2.0) and track aggregation.
 
-``Tracker`` envolve o ``ByteTrackTracker`` da Roboflow (PRD 5.10/RF-25): recebe ``Detection`` do
-nosso contrato e devolve cada detecção com o ``track_id`` (``None`` quando ``tracker_id == -1``,
-track ainda não confirmado, que não entra na agregação). ``TrackAggregator`` resume cada track
-numa linha da tabela ``tracks`` (classe, intervalo, observações, melhor confiança e o seu instante).
+``Tracker`` wraps Roboflow's ``ByteTrackTracker`` (PRD 5.10/RF-25): takes our ``Detection``
+contract and returns each detection with its ``track_id`` (``None`` when ``tracker_id == -1``,
+unconfirmed track excluded from aggregation). ``TrackAggregator`` summarizes each track into a
+row of the ``tracks`` table (class, time span, observations, best confidence, and its timestamp).
 """
 
 from __future__ import annotations
@@ -16,11 +16,11 @@ import numpy as np
 
 from ctrlf.detect.base import Detection
 
-# O ByteTrack mede o buffer em "frames a 30 FPS": 60 => ~2 s sem detecção antes de encerrar o track,
-# o que tolera oclusões curtas mesmo amostrando a 2 FPS (perfil cpu).
+# ByteTrack measures the buffer in "frames at 30 FPS": 60 => ~2 s without detection before closing
+# a track, which tolerates brief occlusions even when sampling at 2 FPS (cpu profile).
 LOST_TRACK_BUFFER = 60
-# Os defaults da biblioteca (0,7/0,6) descartariam boa parte das caixas do RF-DETR-N, que já chegam
-# filtradas por DETECT_CONF (0,4). 0,5 separa as duas etapas de associação do ByteTrack.
+# Library defaults (0.7/0.6) would drop many RF-DETR-N boxes, which arrive pre-filtered by
+# DETECT_CONF (0.4). 0.5 separates the two ByteTrack association stages.
 TRACK_ACTIVATION_THRESHOLD = 0.5
 HIGH_CONF_DET_THRESHOLD = 0.5
 MINIMUM_CONSECUTIVE_FRAMES = 2
@@ -29,14 +29,14 @@ MINIMUM_IOU_THRESHOLD = 0.1
 
 @dataclass(frozen=True)
 class TrackedDetection:
-    """``track_id`` é ``None`` enquanto o ByteTrack não confirma o track (``tracker_id == -1``)."""
+    """``track_id`` is ``None`` until ByteTrack confirms the track (``tracker_id == -1``)."""
 
     track_id: int | None
     det: Detection
 
 
 class Tracker:
-    """Uma instância por vídeo; ``reset()`` no início (PRD 5.10)."""
+    """One instance per video; call ``reset()`` at the start (PRD 5.10)."""
 
     def __init__(  # noqa: PLR0913
         self,
@@ -87,12 +87,12 @@ class Tracker:
         )
 
     def update(self, dets: Sequence[Detection], t: float) -> list[TrackedDetection]:
-        """Associa as detecções do frame em ``t`` (segundos) aos tracks.
+        """Associate detections from the frame at ``t`` (seconds) with tracks.
 
-        Devolve todas as detecções do frame; as que o ByteTrack ainda não confirmou saem com
-        ``track_id=None`` (PRD 5.10: linhas com ``tracker_id == -1`` não entram nos tracks).
-        ``t`` vai como ``timestamp`` ao ByteTrack, o que mantém o Kalman correto mesmo quando um
-        frame ilegível é pulado (amostragem irregular).
+        Returns all detections in the frame; those not yet confirmed by ByteTrack have
+        ``track_id=None`` (PRD 5.10: rows with ``tracker_id == -1`` are excluded from tracks).
+        ``t`` is passed as ``timestamp`` to ByteTrack, keeping the Kalman filter accurate even when
+        an unreadable frame is skipped (irregular sampling).
         """
         result = self._bt.update(self._to_sv(dets), timestamp=t)
         self._times.append(t)
@@ -114,17 +114,17 @@ class Tracker:
         return out
 
     def _spawn_time(self) -> float:
-        """Instante em que o track nasceu (a 1ª detecção sai com ``tracker_id == -1``).
+        """Timestamp when the track was born (its 1st detection exits with ``tracker_id == -1``).
 
-        O ByteTrack conta a detecção que cria o track como 1ª atualização e só confirma após
-        ``max(1, minimum_consecutive_frames - 1)`` associações consecutivas (tracks imaturos que
-        perdem um frame são removidos), então o nascimento está exatamente essas chamadas atrás.
+        ByteTrack counts the creating detection as the 1st update and confirms only after
+        ``max(1, minimum_consecutive_frames - 1)`` consecutive associations (immature tracks that
+        miss a frame are dropped), so birth is exactly that many calls earlier.
         """
         back = max(1, self.minimum_consecutive_frames - 1)
         return self._times[max(0, len(self._times) - 1 - back)]
 
     def spawn_times(self) -> dict[int, float]:
-        """``track_id`` -> instante de nascimento (para ``TrackAggregator.summaries``)."""
+        """``track_id`` -> birth timestamp (for ``TrackAggregator.summaries``)."""
         return dict(self._first_seen)
 
 
@@ -152,7 +152,7 @@ class _Acc:
 
 
 class TrackAggregator:
-    """Acumula as observações confirmadas e produz um ``TrackSummary`` por track."""
+    """Accumulates confirmed observations and produces one ``TrackSummary`` per track."""
 
     def __init__(self) -> None:
         self._acc: dict[int, _Acc] = {}
@@ -171,10 +171,10 @@ class TrackAggregator:
                 acc.best_conf, acc.best_t = item.det.conf, t
 
     def summaries(self, first_seen: dict[int, float] | None = None) -> list[TrackSummary]:
-        """``first_seen`` (``Tracker.spawn_times()``) antecipa ``t_start`` ao nascimento do track.
+        """``first_seen`` (``Tracker.spawn_times()``) pulls ``t_start`` back to track birth.
 
-        A classe do track é a mais votada (desempate pela soma das confianças): o ByteTrack não
-        distingue classes na associação, então um track pode receber rótulos diferentes.
+        The track class is the majority vote (tie-broken by sum of confidences): ByteTrack does
+        not distinguish classes during association, so a track can receive mixed labels.
         """
         first_seen = first_seen or {}
         out = []

@@ -54,15 +54,21 @@ def test_ollama_accepts_fenced_json() -> None:
 @pytest.mark.parametrize(
     ("handler", "match"),
     [
-        (lambda r: (_ for _ in ()).throw(httpx.ConnectError("refused")), "sem conexão"),
+        (lambda r: (_ for _ in ()).throw(httpx.ConnectError("refused")), "connection failed"),
         (lambda r: (_ for _ in ()).throw(httpx.ReadTimeout("slow")), "timeout"),
         (
             lambda r: httpx.Response(500, json={"error": "model requires more system memory"}),
             "HTTP 500: model requires more system memory",
         ),
         (lambda r: httpx.Response(404, json={"error": "model not found"}), "HTTP 404"),
-        (lambda r: httpx.Response(200, json={"message": {"content": "não é json"}}), "inválida"),
-        (lambda r: httpx.Response(200, json={"message": {"content": "[1, 2]"}}), "inválida"),
+        (
+            lambda r: httpx.Response(200, json={"message": {"content": "não é json"}}),
+            "invalid response",
+        ),
+        (
+            lambda r: httpx.Response(200, json={"message": {"content": "[1, 2]"}}),
+            "invalid response",
+        ),
     ],
 )
 def test_ollama_errors_become_unavailable(handler, match: str) -> None:  # type: ignore[no-untyped-def]
@@ -151,7 +157,7 @@ def test_gemini_backoff_respects_total_timeout() -> None:
         sleep=sleep,
         clock=lambda: now[0],
     )
-    with pytest.raises(VLMRateLimited, match="sem tempo"):
+    with pytest.raises(VLMRateLimited, match="no time left"):
         vlm.generate_json("p", SCHEMA, timeout_s=10.0)
     # t=0: req (1 s) → espera 2 s → t=3: req (1 s) → t=4 + 4 s = 8 < 10 → espera → t=8: req
     # (1 s) → t=9 + 8 s ≥ 10 ⇒ desiste sem dormir nem chamar de novo
@@ -188,7 +194,7 @@ def test_gemini_daily_quota_blocks_before_any_request() -> None:
     store = MemoryStore()
     store.set_int(day_key("gemini", MODEL, pt_day()), 150, 3600)
     limiter = RateLimiter(store, rpm=5, rpd=150)
-    with pytest.raises(VLMRateLimited, match="cota diária local esgotada"):
+    with pytest.raises(VLMRateLimited, match="local daily quota exhausted"):
         gemini(lambda r: requests.append(r) or httpx.Response(200), limiter=limiter).generate_json(
             "p", SCHEMA
         )
@@ -199,7 +205,7 @@ def test_gemini_daily_quota_blocks_before_any_request() -> None:
     ("response", "match"),
     [
         (httpx.Response(403, json={"error": {"status": "PERMISSION_DENIED"}}), "PERMISSION_DENIED"),
-        (httpx.Response(200, json={"candidates": []}), "inválida"),
+        (httpx.Response(200, json={"candidates": []}), "invalid response"),
         (httpx.Response(503, text="unavailable"), "HTTP 503"),
     ],
 )

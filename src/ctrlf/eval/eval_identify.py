@@ -1,21 +1,21 @@
-"""E9 / PRD 6.5: avaliação da identificação (top-1, top-5, ECE) e calibração isotônica.
+"""E9 / PRD 6.5: identification evaluation (top-1, top-5, ECE) and isotonic calibration.
 
 uv run ctrlf eval identify --gt data/eval/crops_gt.jsonl \
     --providers none,ollama --calibrate --mlflow
 
-Formato de ``data/eval/crops_gt.jsonl`` (uma linha JSON por clique anotado; 100 cliques):
+Format of ``data/eval/crops_gt.jsonl`` (one JSON line per annotated click; 100 clicks):
     {"video_key": "pexels_0001", "t": 5.0, "x": 0.52, "y": 0.61, "label_pt": "caneca",
      "aliases": ["xícara"]}
-``video_key`` é o título do vídeo indexado (mesma convenção do ``eval_golden.py``);
-``x``/``y`` são normalizados em [0, 1]; ``aliases`` (opcional) lista sinônimos aceitos.
+``video_key`` is the title of the indexed video (same convention as ``eval_golden.py``);
+``x``/``y`` are normalized to [0, 1]; ``aliases`` (optional) lists accepted synonyms.
 
-Para cada provedor, chama ``POST /identify`` de uma API em execução. Acerto top-1:
-``final_label_pt`` igual ao rótulo (ou a um alias), sem acento/caixa; top-5: rótulo entre
-``final_label_pt`` e os 5 primeiros candidatos. ECE com 10 bins sobre ``confidence``.
-``--calibrate`` ajusta a isotônica no último provedor da lista (ou ``--calibrate-provider``),
-grava ``models/calibration/identify_isotonic.pkl`` (+ ``.json`` lido pela API) e reporta o ECE
-antes/depois (depois = validação cruzada 5-fold). Com menos de 100 amostras não calibra.
-Sem anotações o script termina com código 2.
+For each provider, calls ``POST /identify`` on a running API. Top-1 hit:
+``final_label_pt`` equals the label (or an alias), accent/case-insensitive; top-5: label is in
+``final_label_pt`` or the top 5 candidates. 10-bin ECE over ``confidence``.
+``--calibrate`` fits isotonic regression on the last provider in the list (or
+``--calibrate-provider``), writes ``models/calibration/identify_isotonic.pkl`` (+ ``.json`` read
+by the API), and reports ECE before/after (after = 5-fold cross-validation). With fewer than 100
+samples, calibration is skipped. Without annotations, the script exits with code 2.
 """
 
 from __future__ import annotations
@@ -106,7 +106,7 @@ def calibrate(pairs: list[tuple[float, bool]], out_dir: Path) -> dict[str, Any]:
     hits = [h for _, h in pairs]
     report: dict[str, Any] = {"n": len(pairs), "ece_before": expected_calibration_error(conf, hits)}
     if len(pairs) < MIN_SAMPLES:
-        report["skipped"] = f"{len(pairs)} amostras < {MIN_SAMPLES}: calibração NÃO aplicada"
+        report["skipped"] = f"{len(pairs)} samples < {MIN_SAMPLES}: calibration NOT applied"
         return report
     calibrator, model = fit_isotonic(conf, hits)
     report["ece_after"] = expected_calibration_error(
@@ -152,7 +152,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         "--feedback-db",
         type=Path,
         default=None,
-        help="soma os 👍/👎 da tabela identifications às amostras de calibração",
+        help="append thumbs up/down feedback from the identifications table to calibration samples",
     )
     ap.add_argument("--out-dir", type=Path, default=ROOT / "models/calibration")
     ap.add_argument("--results", type=Path, default=ROOT / "eval/results/identify_latest.json")
@@ -179,13 +179,13 @@ def _write_identify_report(args: argparse.Namespace, report: dict[str, Any]) -> 
     for provider, metrics in report["providers"].items():
         write_message(
             f"{provider}: top1={metrics['top1']:.3f} top5={metrics['top5']:.3f} "
-            f"ece={metrics['ece']:.3f} (meta top1 >= {TOP1_TARGET})"
+            f"ece={metrics['ece']:.3f} (target top1 >= {TOP1_TARGET})"
         )
     cal = report.get("calibration")
     if cal and "ece_after" in cal:
         write_message(
-            f"ECE {cal['ece_before']:.3f} -> {cal['ece_after']:.3f} (meta <= {ECE_TARGET}); "
-            f"artefato: {cal['artifact']}"
+            f"ECE {cal['ece_before']:.3f} -> {cal['ece_after']:.3f} (target <= {ECE_TARGET}); "
+            f"artifact: {cal['artifact']}"
         )
     elif cal:
         write_message(cal["skipped"])
@@ -197,23 +197,23 @@ def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
     if not args.gt.is_file():
         write_message(
-            f"anotações ausentes: {args.gt}. Crie o JSONL (formato no topo deste script).",
+            f"missing annotations: {args.gt}. Create the JSONL (format at the top of this script).",
             file=sys.stderr,
         )
         return 2
     try:
         rows = load_crops_gt(args.gt)
     except ValueError as exc:
-        write_message(f"anotações inválidas: {exc}", file=sys.stderr)
+        write_message(f"invalid annotations: {exc}", file=sys.stderr)
         return 2
     if not rows:
-        write_message(f"{args.gt} não tem cliques anotados (a meta do PRD é 100).", file=sys.stderr)
+        write_message(f"{args.gt} has no annotated clicks (PRD target is 100).", file=sys.stderr)
         return 2
     providers = [p.strip() for p in args.providers.split(",") if p.strip()]
     with httpx.Client(base_url=args.api, timeout=120) as client:
         ids = video_ids_by_key(client)
         if missing := sorted({r.video_key for r in rows} - ids.keys()):
-            write_message(f"vídeos não indexados (título = video_key): {missing}", file=sys.stderr)
+            write_message(f"videos not indexed (title = video_key): {missing}", file=sys.stderr)
             return 2
         results = {p: run_provider(client, rows, ids, p) for p in providers}
 

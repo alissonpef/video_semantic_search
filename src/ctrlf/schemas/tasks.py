@@ -1,4 +1,4 @@
-"""Payload das tasks RQ, serializado como JSON (PRD 5.6)."""
+"""RQ task payloads, serialized as JSON."""
 
 from __future__ import annotations
 
@@ -25,9 +25,9 @@ class IndexVideoTask(StrictModel):
     job_id: str
     video_id: str
     source: VideoSource
-    source_ref: str  # caminho local ou URL
+    source_ref: str  # local path or URL
     options: IndexOptions
-    resume: bool = False  # True em retry: pula stages_done
+    resume: bool = False  # True on retry: skip stages_done
 
 
 class ChaptersTask(StrictModel):

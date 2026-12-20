@@ -1,4 +1,4 @@
-"""Amostragem híbrida de frames (RF-08): meio de cada cena U grade uniforme + dedup por cosseno."""
+"""Hybrid frame sampling (RF-08): scene midpoints U uniform grid + cosine deduplication."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import numpy as np
 from ctrlf.video.scenes import SceneSpan
 
 Source = Literal["uniform", "scene_key"]
-END_MARGIN_S = 0.05  # evita pedir o frame exatamente no fim do arquivo
+END_MARGIN_S = 0.05  # avoid requesting a frame exactly at the end of the file
 
 
 @dataclass(frozen=True)
@@ -28,15 +28,15 @@ type Sampler = Callable[[list[SceneSpan], float, float], list[Sample]]
 def select_timestamps(
     scenes: list[SceneSpan], duration_s: float, visual_fps: float
 ) -> list[Sample]:
-    """União ordenada de keyframes (meio de cada cena) e grade ``k/visual_fps``.
+    """Sorted union of keyframes (scene midpoints) and the ``k/visual_fps`` grid.
 
-    Timestamps são arredondados ao milissegundo (o ``frame_id`` é derivado de ``t_ms``); em colisão
-    o keyframe de cena prevalece.
+    Timestamps are rounded to milliseconds (``frame_id`` is derived from ``t_ms``); on collision
+    the scene keyframe takes precedence.
     """
     if visual_fps <= 0:
-        raise ValueError("visual_fps deve ser positivo")
+        raise ValueError("visual_fps must be positive")
     if not scenes:
-        raise ValueError("é preciso ao menos uma cena")
+        raise ValueError("at least one scene is required")
     limit = max(duration_s - END_MARGIN_S, 0.0)
     starts = [s.t_start for s in scenes]
 
@@ -56,13 +56,12 @@ def select_timestamps(
 
 
 def dedup_mask(embeddings: np.ndarray, sources: list[Source], threshold: float) -> list[bool]:
-    """Quais frames manter. Descarta o ``uniform`` cujo cosseno com o último mantido > threshold.
+    """Which frames to keep. Drops ``uniform`` frames whose cosine to the last kept > threshold.
 
-    Keyframes de cena nunca são descartados. ``embeddings`` deve estar L2-normalizado e em ordem
-    temporal.
+    Scene keyframes are never dropped. ``embeddings`` must be L2-normalized and in temporal order.
     """
     if len(embeddings) != len(sources):
-        raise ValueError("embeddings e sources devem ter o mesmo tamanho")
+        raise ValueError("embeddings and sources must have the same length")
     keep: list[bool] = []
     last: np.ndarray | None = None
     for emb, source in zip(embeddings, sources, strict=True):

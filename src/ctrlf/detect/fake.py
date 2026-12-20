@@ -1,4 +1,4 @@
-"""Detector fake determinístico (PRD 6.8): caixa fixa no centro, classe ``cup``."""
+"""Deterministic fake detector (PRD 6.8): fixed center box, class ``cup``."""
 
 from __future__ import annotations
 

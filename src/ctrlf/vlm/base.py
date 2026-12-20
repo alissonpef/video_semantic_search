@@ -1,4 +1,4 @@
-"""Contrato dos provedores de VLM/LLM (PRD 5.14); o chamador valida o JSON devolvido."""
+"""VLM/LLM provider contract (PRD 5.14); caller validates the returned JSON."""
 
 from __future__ import annotations
 
@@ -7,15 +7,15 @@ from typing import Any, Protocol
 
 
 class VLMError(Exception):
-    """Falha do provedor; a cadeia passa para o próximo."""
+    """Provider failure; chain moves on to the next provider."""
 
 
 class VLMUnavailable(VLMError):
-    """Provedor fora do ar, sem modelo, timeout ou OOM."""
+    """Provider offline, missing model, timeout, or OOM."""
 
 
 class VLMRateLimited(VLMError):
-    """Cota local esgotada ou HTTP 429 depois dos retries."""
+    """Local quota exhausted or HTTP 429 after retries."""
 
 
 class VLMProvider(Protocol):
@@ -29,5 +29,5 @@ class VLMProvider(Protocol):
         images: Sequence[bytes] = (),
         timeout_s: float = 60,
     ) -> dict[str, Any]:
-        """Resposta JSON restrita a ``schema``; ``images`` são JPEG em bytes."""
+        """JSON response constrained to ``schema``; ``images`` are JPEG bytes."""
         ...

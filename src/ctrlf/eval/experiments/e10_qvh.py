@@ -1,7 +1,7 @@
-"""E10 (PRD 6.3): moment retrieval zero-shot no QVHighlights ``val`` (100 queries).
+"""E10 (PRD 6.3): zero-shot moment retrieval on QVHighlights ``val`` (100 queries).
 
-Orquestra ``ctrlf.eval.qvh``: lê anotações + subconjunto de qids, pontua com SigLIP e grava
-``per_query.csv``. Só registra R1@0.5 / R1@0.7 (sem limiar de aprovação).
+Orchestrates ``ctrlf.eval.qvh``: reads annotations + qid subset, scores with SigLIP, and writes
+``per_query.csv``. Records R1@0.5 / R1@0.7 only (no pass threshold).
 """
 
 from __future__ import annotations
@@ -50,21 +50,19 @@ def run_e10(  # noqa: PLR0913, PLR0917
     model: str = "",
 ) -> ExperimentResult:
     if not annotations.exists():
-        raise ExperimentUnavailable(
-            f"anotações do QVHighlights ausentes: {annotations}", E10_COMMAND
-        )
+        raise ExperimentUnavailable(f"missing QVHighlights annotations: {annotations}", E10_COMMAND)
     if not ids_path.exists():
-        raise ExperimentUnavailable(f"lista de qids ausente: {ids_path}", E10_COMMAND)
+        raise ExperimentUnavailable(f"missing qid list: {ids_path}", E10_COMMAND)
     ids = read_ids(ids_path)
     by_qid = {q.qid: q for q in load_annotations(annotations)}
     unknown = [qid for qid in ids if qid not in by_qid]
     if unknown:
-        raise ExperimentUnavailable(f"qids fora do arquivo de anotações: {unknown[:10]}")
+        raise ExperimentUnavailable(f"qids not found in annotations file: {unknown[:10]}")
     queries = [by_qid[qid] for qid in ids]
     report = evaluate(queries, SiglipClipScorer(frames, image, text))
     if not report.results:
         raise ExperimentUnavailable(
-            f"nenhum vídeo do subconjunto disponível ({len(report.missing)} ausentes)", E10_COMMAND
+            f"no subset videos available ({len(report.missing)} missing)", E10_COMMAND
         )
     csv_path = write_per_query(out_dir / "qvh_per_query.csv", report)
     return ExperimentResult(

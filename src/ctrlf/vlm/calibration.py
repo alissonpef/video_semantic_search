@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def default_calibration_paths() -> list[Path]:
-    """Search for JSON in ``models/calibration`` do checkout (ou de ``/app``) e ``/models``."""
+    """Search for JSON in checkout ``models/calibration`` (or ``/app``) and ``/models``."""
     return [
         ROOT / "models" / "calibration" / JSON_NAME,
         Path.cwd() / "models" / "calibration" / JSON_NAME,
@@ -43,22 +43,22 @@ class IsotonicCalibrator:
     def from_json(cls, text: str) -> IsotonicCalibrator:
         data = json.loads(text)
         if data.get("kind") != "isotonic" or len(data["x"]) != len(data["y"]) or not data["x"]:
-            raise ValueError("arquivo de calibração inválido")
+            raise ValueError("invalid calibration file")
         return cls(
             tuple(map(float, data["x"])), tuple(map(float, data["y"])), int(data["n_samples"])
         )
 
 
 def load_calibrator(paths: Sequence[Path] | None = None) -> IsotonicCalibrator | None:
-    """Primeiro JSON válido entre ``paths``; ``None`` se não houver (``calibrated=false``)."""
+    """First valid JSON in ``paths``; ``None`` if absent (``calibrated=false``)."""
     for path in paths if paths is not None else default_calibration_paths():
         if not path.is_file():
             continue
         try:
             calibrator = IsotonicCalibrator.from_json(path.read_text(encoding="utf-8"))
         except (ValueError, KeyError, TypeError) as exc:
-            log.warning("calibração ignorada (%s): %s", path, exc)
+            log.warning("calibration ignored (%s): %s", path, exc)
             continue
-        log.info("calibração isotônica carregada de %s (%d amostras)", path, calibrator.n_samples)
+        log.info("isotonic calibration loaded from %s (%d samples)", path, calibrator.n_samples)
         return calibrator
     return None

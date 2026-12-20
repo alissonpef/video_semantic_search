@@ -1,4 +1,4 @@
-"""VLM fake (PRD 6.8): resposta JSON fixa e contadores para os testes."""
+"""Fake VLM (PRD 6.8): fixed JSON response and call counters for tests."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ class FakeVLM:
     ) -> None:
         self.name, self.is_cloud = name, is_cloud
         self.response = response or {}
-        self.calls: list[tuple[str, int]] = []  # (prompt, nº de imagens)
+        self.calls: list[tuple[str, int]] = []  # (prompt, image count)
 
     def generate_json(
         self,

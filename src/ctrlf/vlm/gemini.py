@@ -1,18 +1,17 @@
-"""Provedor Gemini (opt-in por vídeo, PRD 5.14) via REST ``generateContent`` com httpx.
+"""Gemini provider (per-video opt-in, PRD 5.14) via REST ``generateContent`` with httpx.
 
-Contrato verificado na documentação oficial (2026-12-14):
+Contract verified against the official docs (2026-12-14):
 - endpoint ``POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent``
-  com o cabeçalho ``x-goog-api-key``;
-- imagem como parte ``{"inline_data": {"mime_type": "image/jpeg", "data": <base64>}}``;
-- saída estruturada com ``generationConfig.responseMimeType = "application/json"`` e
-  ``generationConfig.responseJsonSchema`` (JSON Schema); texto em
+  with header ``x-goog-api-key``;
+- image part ``{"inline_data": {"mime_type": "image/jpeg", "data": <base64>}}``;
+- structured output via ``generationConfig.responseMimeType = "application/json"`` and
+  ``generationConfig.responseJsonSchema`` (JSON Schema); text in
   ``candidates[0].content.parts[].text``;
-- IDs ``gemini-3.5-flash-lite`` (padrão) e ``gemini-3.1-flash-lite`` (fallback) constam da
-  lista de modelos.
+- model IDs ``gemini-3.5-flash-lite`` (default) and ``gemini-3.1-flash-lite`` (fallback).
 
-Cada tentativa HTTP passa pelo ``RateLimiter`` (RPM/RPD locais). HTTP 429 → backoff 2/4/8 s
-(no máximo 3 novas tentativas) e depois ``VLMRateLimited``. HTTP 404 do modelo padrão (modelo
-descontinuado) → tenta uma vez o ``GEMINI_FALLBACK_MODEL``.
+Every HTTP attempt goes through ``RateLimiter`` (local RPM/RPD). HTTP 429 -> backoff 2/4/8 s
+(at most 3 retries), then ``VLMRateLimited``. HTTP 404 on the default model (deprecated model)
+-> tries ``GEMINI_FALLBACK_MODEL`` once.
 """
 
 from __future__ import annotations
@@ -60,7 +59,7 @@ class GeminiVLM:
         self._clock = clock
         self.api_root = api_root.rstrip("/")
 
-    def __repr__(self) -> str:  # nunca expor a chave em logs
+    def __repr__(self) -> str:  # never expose the API key in logs
         return f"GeminiVLM(model={self.model!r})"
 
     @staticmethod
@@ -83,12 +82,10 @@ class GeminiVLM:
         if self.limiter is not None:
             self.limiter.record_429(self.name, model)
         if retries_429 >= len(BACKOFF_S):
-            raise VLMRateLimited("gemini: HTTP 429 após 3 tentativas")
+            raise VLMRateLimited("gemini: HTTP 429 after 3 retries")
         if self._clock() + BACKOFF_S[retries_429] >= deadline:
-            raise VLMRateLimited(
-                f"gemini: HTTP 429 e sem tempo para nova tentativa ({timeout_s:g} s)"
-            )
-        log.warning("gemini 429; nova tentativa em %.0f s", BACKOFF_S[retries_429])
+            raise VLMRateLimited(f"gemini: HTTP 429 and no time left to retry ({timeout_s:g} s)")
+        log.warning("gemini 429; retrying in %.0f s", BACKOFF_S[retries_429])
         self._sleep(BACKOFF_S[retries_429])
         return retries_429 + 1
 
@@ -99,10 +96,10 @@ class GeminiVLM:
         images: Sequence[bytes] = (),
         timeout_s: float = 60,
     ) -> dict[str, Any]:
-        """``timeout_s`` é o orçamento **total** (tentativas + esperas do backoff), não por
-        requisição: a cadeia passa o tempo que resta do prazo do /identify (RNF-15)."""
+        """``timeout_s`` is the **total** budget (attempts + backoff waits), not per
+        request: the chain passes the remaining /identify deadline (RNF-15)."""
         if not self._api_key:
-            raise VLMUnavailable("gemini: GEMINI_API_KEY ausente")
+            raise VLMUnavailable("gemini: GEMINI_API_KEY missing")
         body = self.payload(prompt, schema, images)
         model, retries_429, tried_fallback = self.model, 0, False
         deadline = self._clock() + timeout_s
@@ -110,7 +107,7 @@ class GeminiVLM:
             while True:
                 remaining = deadline - self._clock()
                 if remaining <= 0:
-                    raise VLMUnavailable(f"gemini: timeout após {timeout_s:g} s")
+                    raise VLMUnavailable(f"gemini: timeout after {timeout_s:g} s")
                 if self.limiter is not None:
                     self.limiter.acquire(self.name, model)
                 response = self._post(client, model, body, remaining)
@@ -125,7 +122,9 @@ class GeminiVLM:
                     and not tried_fallback
                 ):
                     log.warning(
-                        "gemini: modelo %s indisponível; usando %s", model, self.fallback_model
+                        "gemini: model %s unavailable; falling back to %s",
+                        model,
+                        self.fallback_model,
                     )
                     model, tried_fallback = self.fallback_model, True
                     continue
@@ -140,9 +139,9 @@ class GeminiVLM:
                 url, json=body, headers={"x-goog-api-key": self._api_key}, timeout=timeout_s
             )
         except httpx.TimeoutException as exc:
-            raise VLMUnavailable(f"gemini: timeout após {timeout_s:g} s") from exc
+            raise VLMUnavailable(f"gemini: timeout after {timeout_s:g} s") from exc
         except httpx.HTTPError as exc:
-            raise VLMUnavailable(f"gemini: sem conexão ({type(exc).__name__})") from exc
+            raise VLMUnavailable(f"gemini: connection failed ({type(exc).__name__})") from exc
 
 
 def _parse(response: httpx.Response) -> dict[str, Any]:
@@ -151,11 +150,11 @@ def _parse(response: httpx.Response) -> dict[str, Any]:
         text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
         return parse_json_object(text)
     except (KeyError, IndexError, TypeError, ValueError) as exc:
-        raise VLMUnavailable(f"gemini: resposta inválida ({type(exc).__name__})") from exc
+        raise VLMUnavailable(f"gemini: invalid response ({type(exc).__name__})") from exc
 
 
 def _status(response: httpx.Response) -> str:
-    """Só o ``status``/``message`` do erro (o corpo nunca contém a chave, mas é truncado)."""
+    """Only error ``status``/``message`` (body never contains the key, truncated anyway)."""
     try:
         error = response.json().get("error", {})
         return str(error.get("status") or error.get("message") or "")[:200]

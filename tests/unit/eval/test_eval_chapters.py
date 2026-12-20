@@ -60,4 +60,4 @@ def test_eval_chapters_script_exits_2_without_gt(tmp_path: Path) -> None:
         check=False,
         env={**os.environ, "PYTHONIOENCODING": "utf-8"},
     )
-    assert proc.returncode == 2 and "PENDENTE (usuário)" in proc.stderr
+    assert proc.returncode == 2 and "PENDING (user)" in proc.stderr

@@ -1,4 +1,4 @@
-"""Fusão RRF ponderada sobre buckets temporais + NMS temporal (PRD 5.11). Funções puras."""
+"""Weighted RRF fusion over time buckets + temporal NMS (PRD 5.11). Pure functions."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ def bucket_of(video_id: str, t: float, width_s: float) -> Bucket:
 
 
 def dense_ranks[K: Hashable](ordered_keys: Sequence[K]) -> dict[K, int]:
-    """Rank denso (1, 2, 3...) pela 1ª ocorrência: o rank do bucket é o do seu melhor item."""
+    """Dense rank (1, 2, 3...) by first occurrence: a bucket's rank is that of its best item."""
     ranks: dict[K, int] = {}
     for key in ordered_keys:
         if key not in ranks:
@@ -28,10 +28,10 @@ def dense_ranks[K: Hashable](ordered_keys: Sequence[K]) -> dict[K, int]:
 def rrf_fuse[K: Hashable](
     rankings: Mapping[str, Sequence[K]], weights: Mapping[str, float], k: int = 60
 ) -> list[tuple[K, float]]:
-    """``score(b) = Σ_m w_m / (k + rank_m(b))``; bucket ausente de uma lista contribui 0.
+    """``score(b) = Σ_m w_m / (k + rank_m(b))``; missing buckets contribute 0.
 
-    Retorna ``(bucket, score)`` em ordem decrescente de score; empates preservam a ordem em que o
-    bucket apareceu pela primeira vez (modalidades na ordem de ``rankings``).
+    Returns ``(bucket, score)`` ordered by descending score; ties preserve the order in which the
+    bucket first appeared (modalities in ``rankings`` iteration order).
     """
     scores: dict[K, float] = {}
     for modality, ordered in rankings.items():
@@ -43,7 +43,7 @@ def rrf_fuse[K: Hashable](
 
 @dataclass
 class Candidate:
-    """Um bucket fundido, antes do pós-processamento."""
+    """A fused bucket, prior to post-processing."""
 
     bucket: Bucket
     score: float
@@ -57,7 +57,7 @@ class Candidate:
 
 
 def temporal_nms(candidates: Sequence[Candidate], min_gap_s: float) -> list[Candidate]:
-    """Por score decrescente, descarta buckets do mesmo vídeo a < ``min_gap_s`` de um mantido."""
+    """In descending score order, drop same-video buckets within ``min_gap_s`` of a kept one."""
     kept: list[Candidate] = []
     for cand in sorted(candidates, key=lambda c: -c.score):
         if all(
@@ -70,7 +70,7 @@ def temporal_nms(candidates: Sequence[Candidate], min_gap_s: float) -> list[Cand
 def window_around(
     t_best: float, scene: tuple[float, float] | None, half_width_s: float = 15.0
 ) -> tuple[float, float]:
-    """Cena que contém ``t_best`` ∩ ``[t_best - 15, t_best + 15]``; sem cena, só a janela."""
+    """Scene containing ``t_best`` ∩ ``[t_best - 15, t_best + 15]``; no scene → just the window."""
     lo, hi = max(t_best - half_width_s, 0.0), t_best + half_width_s
     if scene is not None:
         lo, hi = max(lo, scene[0]), min(hi, scene[1])

@@ -1,4 +1,4 @@
-"""Contrato do detector de objetos (PRD 5.1/5.13). Implementações: fake, RF-DETR (torch/ONNX)."""
+"""Object detector contract (PRD 5.1/5.13). Implementations: fake, RF-DETR (torch/ONNX)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import numpy as np
 
 @dataclass(frozen=True)
 class Detection:
-    """Caixa em pixels do frame de entrada (x1, y1, x2, y2); ``cls`` é o nome COCO em inglês."""
+    """Box in input-frame pixels (x1, y1, x2, y2); ``cls`` is the English COCO class name."""
 
     x1: float
     y1: float
@@ -32,7 +32,7 @@ class Detector(Protocol):
     name: str
 
     def detect(self, frames_bgr: Sequence[np.ndarray], conf: float) -> list[list[Detection]]:
-        """Uma lista de detecções por frame (BGR, ``uint8``, HxWx3), só com ``conf >= conf``."""
+        """One list of detections per frame (BGR, ``uint8``, HxWx3), only with ``conf >= conf``."""
         ...
 
     def unload(self) -> None: ...

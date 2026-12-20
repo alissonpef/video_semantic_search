@@ -1,9 +1,9 @@
-"""Identificação de objeto por clique (PRD 5.13, RF-23/RF-24).
+"""Click-to-identify object recognition (PRD 5.13, RF-23/RF-24).
 
-frame exato → detector (menor caixa que contém o clique, ou janela de 25%) → ``person`` encerra
-("pessoa", sem VLM e sem links) → recorte com 10% de margem → zero-shot SigLIP 2 → validação
-top-K por VLM (opcional) → confiança heurística (+ calibração isotônica, se houver) → links de
-busca → persistência em ``identifications``.
+exact frame -> detector (smallest box containing the click, or 25% window) -> ``person`` returns
+early ("pessoa", no VLM, no links) -> crop with 10% margin -> SigLIP 2 zero-shot -> optional
+top-K VLM validation -> heuristic confidence (+ isotonic calibration if available) -> search
+links -> persistence in ``identifications``.
 """
 
 from __future__ import annotations
@@ -53,13 +53,13 @@ CROP_MARGIN = 0.10
 CROP_QUALITY = 90
 VLM_TIMEOUT_S = 60.0
 LEVEL_HIGH, LEVEL_MEDIUM = 0.70, 0.40
-OUT_OF_VOCAB_WARNING = "rótulo fora do vocabulário; confiança reduzida"
-NO_VLM_WARNING = "vlm: nenhum provedor respondeu; resultado só do zero-shot"
+OUT_OF_VOCAB_WARNING = "label out of vocabulary; confidence reduced"
+NO_VLM_WARNING = "vlm: no provider responded; zero-shot result only"
 
 Box = tuple[float, float, float, float]  # pixels (x1, y1, x2, y2)
 
 
-# ------------------------------------------------------------------ funções puras
+# ------------------------------------------------------------------ pure functions
 def new_identification_id() -> str:
     return f"idf_{uuid.uuid4().hex[:12]}"
 
@@ -73,13 +73,13 @@ def confidence_level(confidence: float) -> str:
 
 
 def select_box(detections: Sequence[Detection], px: float, py: float) -> Detection | None:
-    """Caixa de **menor área** que contém o ponto ``(px, py)`` (pixels)."""
+    """**Smallest-area** box containing the point ``(px, py)`` (pixels)."""
     inside = [d for d in detections if d.contains(px, py)]
     return min(inside, key=lambda d: d.area) if inside else None
 
 
 def fallback_window(width: int, height: int, px: float, py: float) -> Box:
-    """Quadrado de lado = 25% do lado menor, centrado no clique e deslocado para caber no quadro."""
+    """Square with side = 25% of shorter side, centered on the click and clamped to the frame."""
     side = FALLBACK_FRACTION * min(width, height)
     x1 = min(max(px - side / 2, 0.0), width - side)
     y1 = min(max(py - side / 2, 0.0), height - side)
@@ -87,7 +87,7 @@ def fallback_window(width: int, height: int, px: float, py: float) -> Box:
 
 
 def crop_with_margin(frame: np.ndarray, box: Box, margin: float = CROP_MARGIN) -> np.ndarray:
-    """Recorte com ``margin`` da largura/altura da caixa em cada lado, limitado ao quadro."""
+    """Crop with ``margin`` of box width/height on each side, clamped to the frame."""
     h, w = frame.shape[:2]
     x1, y1, x2, y2 = box
     mx, my = (x2 - x1) * margin, (y2 - y1) * margin
@@ -108,7 +108,7 @@ def normalized_box(box: Box, width: int, height: int) -> BBox:
 
 
 def search_links(label_pt: str) -> list[SearchLink]:
-    """URLs de busca (nenhuma requisição é feita pelo servidor)."""
+    """Search URLs (no server-side request is made)."""
     q = quote_plus(label_pt)
     return [
         SearchLink(engine="google", url=f"https://www.google.com/search?q={q}"),
@@ -118,7 +118,7 @@ def search_links(label_pt: str) -> list[SearchLink]:
 
 
 class RawVerdict(BaseModel):
-    """JSON devolvido pelo VLM (validação tolerante: recorta valores fora da faixa)."""
+    """JSON returned by the VLM (tolerant validation: clamps out-of-range values)."""
 
     label_pt: str
     picked_from_candidates: bool
@@ -133,7 +133,7 @@ def parse_verdict(data: dict[str, Any]) -> RawVerdict:
         label = label.split(":", 1)[1].strip()
         raw.picked_from_candidates = False
     if not label:
-        raise ValueError("label_pt vazio")
+        raise ValueError("empty label_pt")
     raw.label_pt = label
     raw.self_confidence = min(1.0, max(0.0, float(raw.self_confidence)))
     raw.rationale = raw.rationale.strip()[:200]
@@ -141,7 +141,7 @@ def parse_verdict(data: dict[str, Any]) -> RawVerdict:
 
 
 def match_candidate(label: str, candidates: Sequence[Candidate]) -> int | None:
-    """Índice do candidato com o mesmo rótulo (PT ou EN, sem acentos/caixa)."""
+    """Index of candidate with the same label (PT or EN, accent/case-insensitive)."""
     key = normalize_label(label)
     for i, cand in enumerate(candidates):
         if key in (normalize_label(cand.label_pt), normalize_label(cand.label_en)):
@@ -158,7 +158,7 @@ class Decision:
 
 
 def decide(candidates: Sequence[Candidate], verdict: RawVerdict | None) -> Decision:
-    """Confiança final heurística (PRD 5.13, passo 7)."""
+    """Heuristic final confidence (PRD 5.13, step 7)."""
     top1 = candidates[0]
     if verdict is None:
         return Decision(top1.label_pt, top1.prob, matched=False)
@@ -178,7 +178,7 @@ def _clip01(value: float) -> float:
     return min(1.0, max(0.0, float(value)))
 
 
-# ------------------------------------------------------------------ serviço
+# ------------------------------------------------------------------ service
 class IdentifyService:
     def __init__(
         self,
@@ -195,23 +195,24 @@ class IdentifyService:
         self.chain = chain
         self.calibrator = calibrator
 
-    # -- validação de entrada
+    # -- input validation
     def _video(self, conn: sqlite3.Connection, req: IdentifyRequest) -> sqlite3.Row:
         row = VideoRepo(conn).get(req.video_id)
         if row is None:
-            raise AppError(ErrorCode.VIDEO_NOT_FOUND, "Vídeo não encontrado.")
+            raise AppError(ErrorCode.VIDEO_NOT_FOUND, "Video not found.")
         if req.provider == "gemini" and not row["cloud_vlm_allowed"]:
             raise AppError(
                 ErrorCode.CLOUD_NOT_ALLOWED,
-                "Este vídeo não autorizou o envio de quadros para a nuvem.",
-                hint='Use provider "ollama"/"none" ou reenvie o vídeo com cloud_vlm_allowed=true.',
+                "This video did not allow sending frames to the cloud.",
+                hint='Use provider "ollama"/"none" or re-upload the video with '
+                "cloud_vlm_allowed=true.",
             )
         path = Path(row["file_path"]) if row["file_path"] else None
         if row["status"] != VideoStatus.READY.value or path is None or not path.is_file():
             raise AppError(
                 ErrorCode.VIDEO_NOT_READY,
-                "O vídeo ainda não terminou de ser indexado.",
-                hint="Aguarde o job de indexação (GET /jobs/{id}).",
+                "Video indexing has not finished yet.",
+                hint="Wait for the indexing job to finish (GET /jobs/{id}).",
             )
         return row
 
@@ -226,8 +227,8 @@ class IdentifyService:
         if frame is None:
             raise AppError(
                 ErrorCode.STAGE_FAILED,
-                f"Não foi possível decodificar o quadro em t={t:.2f} s.",
-                hint="Escolha um instante dentro da duração do vídeo.",
+                f"Could not decode frame at t={t:.2f} s.",
+                hint="Choose a timestamp within the video duration.",
                 status_code=422,
             )
         return frame
@@ -235,7 +236,7 @@ class IdentifyService:
     def _save_crop(self, video_id: str, ident_id: str, crop: np.ndarray) -> bytes:
         ok, buf = cv2.imencode(".jpg", crop, [int(cv2.IMWRITE_JPEG_QUALITY), CROP_QUALITY])
         if not ok:
-            raise OSError("falha ao codificar o recorte em JPEG")
+            raise OSError("failed to encode crop as JPEG")
         data = buf.tobytes()
         dest = crop_path(self.settings, video_id, ident_id)
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -270,18 +271,18 @@ class IdentifyService:
             return None
         warnings.extend(result.warnings)
         if result.provider not in ("ollama", "gemini"):
-            warnings.append(f"{result.provider}: provedor não suportado no veredito")
+            warnings.append(f"{result.provider}: unsupported verdict provider")
             return None
         try:
             return parse_verdict(result.data), result.provider, result.model or result.provider
         except (ValidationError, ValueError) as exc:
-            log.warning("veredito do VLM inválido: %s", exc)
+            log.warning("invalid VLM verdict: %s", exc)
             warnings.append(
-                f"{result.provider}: resposta fora do schema; resultado só do zero-shot"
+                f"{result.provider}: response did not match schema; zero-shot result only"
             )
             return None
 
-    # -- fluxo principal
+    # -- main flow
     def identify(self, conn: sqlite3.Connection, req: IdentifyRequest) -> IdentifyResponse:
         t0 = time.perf_counter()
         row = self._video(conn, req)
@@ -321,7 +322,7 @@ class IdentifyService:
     def _person_response(
         self, common: dict[str, Any], det: Detection, t0: float
     ) -> IdentifyResponse:
-        """RF-24: "pessoa", confiança do detector, sem VLM, sem links e sem identidade."""
+        """RF-24: "pessoa", detector confidence, no VLM, no links, no identity."""
         conf = _clip01(det.conf)
         return IdentifyResponse(
             **common,
@@ -380,7 +381,7 @@ class IdentifyService:
 
 
 def crop_path(settings: Settings, video_id: str, ident_id: str) -> Path:
-    """``data/crops/{video_id}/{id}.jpg`` (a pasta por vídeo é removida no DELETE do vídeo)."""
+    """``data/crops/{video_id}/{id}.jpg`` (per-video folder is removed on video DELETE)."""
     return settings.crops_dir / video_id / f"{ident_id}.jpg"
 
 
@@ -394,7 +395,7 @@ def build_identify_service(
     detector: Detector | None = None,
     chain: VLMChain | None = None,
 ) -> IdentifyService:
-    """Monta o serviço com os modelos da API (CPU). Calibração só fora do modo fake."""
+    """Build the service with API (CPU) models. Calibration loads only outside fake mode."""
     from ctrlf.detect import get_detector  # noqa: PLC0415
     from ctrlf.embed import get_image_embedder, get_visual_text_embedder  # noqa: PLC0415
     from ctrlf.vlm import get_vlm_chain  # noqa: PLC0415

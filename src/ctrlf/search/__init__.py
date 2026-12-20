@@ -1,1 +1,1 @@
-"""Busca: recuperação por modalidade, fusão RRF e serviço."""
+"""Search: per-modality retrieval, RRF fusion, and service."""

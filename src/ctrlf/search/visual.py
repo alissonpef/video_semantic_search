@@ -1,4 +1,4 @@
-"""Recuperação visual: texto → frames (SigLIP 2, PRD 5.11 item 1)."""
+"""Visual retrieval: text → frames (SigLIP 2, PRD 5.11 item 1)."""
 
 from __future__ import annotations
 

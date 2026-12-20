@@ -1,4 +1,4 @@
-"""Serviço de busca: recupera por modalidade, funde por RRF e pós-processa (PRD 5.11)."""
+"""Search service: retrieves per modality, fuses with RRF, and post-processes (PRD 5.11)."""
 
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ DEBUG_KEY = {
 
 @dataclass
 class _Bucketed:
-    """Resultado de uma modalidade já agrupado em buckets: ordem + melhor item por bucket."""
+    """Results from one modality grouped into buckets: order + best item per bucket."""
 
     order: list[Bucket]
     best: dict[Bucket, Any]
@@ -69,7 +69,7 @@ def _bucketize(items: Sequence[Any], t_of: Callable[[Any], float], width_s: floa
     for item in items:
         key = bucket_of(item.video_id, t_of(item), width_s)
         order.append(key)
-        best.setdefault(key, item)  # a lista já vem do melhor para o pior
+        best.setdefault(key, item)  # items arrive ordered best to worst
     return _Bucketed(order, best)
 
 
@@ -102,7 +102,7 @@ class SearchService:
         self.timeout_s = modality_timeout_s
         self._pool = ThreadPoolExecutor(max_workers=6, thread_name_prefix="search")
 
-    # ---------- recuperação (cada modalidade roda em thread, com prazo) ----------
+    # ---------- retrieval (each modality runs in a thread with a timeout) ----------
     def _retrieve(self, req: SearchRequest, modalities: tuple[Modality, ...]):  # type: ignore[no-untyped-def]
         if not (self.settings.sqlite_path is not None):
             raise ValueError("SQLite path must be configured")
@@ -132,18 +132,16 @@ class SearchService:
             except FutureTimeout:
                 future.cancel()
                 degraded.append(f"{modality.value}: timeout")
-            except Exception as exc:  # noqa: BLE001 - busca degrada por modalidade
-                log.warning("modalidade %s falhou: %s", modality.value, exc)
+            except Exception as exc:  # noqa: BLE001 - search degrades per modality
+                log.warning("modality %s failed: %s", modality.value, exc)
                 degraded.append(f"{modality.value}: {type(exc).__name__}")
         return results, degraded
 
-    # ---------- API pública ----------
+    # ---------- public API ----------
     def search(self, req: SearchRequest) -> SearchResponse:
         started = time.perf_counter()
         s = self.settings
-        if not _HAS_WORD.search(
-            req.query
-        ):  # sem termos: a busca vetorial devolveria vizinhos aleatórios
+        if not _HAS_WORD.search(req.query):  # no terms: vector search would return random neighbors
             return SearchResponse(query=req.query, mode=req.mode, hits=[], latency_ms=0.0)
         modalities = MODES[req.mode]
         results, degraded = self._retrieve(req, modalities)
@@ -180,7 +178,7 @@ class SearchService:
                 for key, score in fused
             ]
             kept = temporal_nms(candidates, s.temporal_nms_s)
-            if req.object_classes:  # v1 (RF-25): só trechos com track de alguma das classes
+            if req.object_classes:  # v1 (RF-25): only windows containing a matching track
                 hits = self._hits_with_objects(kept, bucketed, media, req)
             else:
                 hits = [
@@ -197,10 +195,10 @@ class SearchService:
             degraded=degraded,
         )
 
-    # ---------- pós-processamento ----------
+    # ---------- post-processing ----------
     def _drop_missing_videos(self, results: dict[Modality, list[Any]]) -> dict[Modality, list[Any]]:
-        """Descarta itens de vídeos sem linha em ``videos`` (ex.: excluídos no meio da
-        indexação) antes da fusão, para que não ocupem ranks nem virem hits fantasmas."""
+        """Drop items from videos without a row in ``videos`` (e.g., deleted mid-indexing)
+        before fusion so they do not occupy ranks or turn into ghost hits."""
         ids = {item.video_id for items in results.values() for item in items}
         if not ids:
             return results
@@ -226,9 +224,9 @@ class SearchService:
         )
         if visual is not None:
             t_best = visual.t_sec
-        elif Modality.SPEECH_BM25 in present:  # segmento curto: já é preciso
+        elif Modality.SPEECH_BM25 in present:  # short segment: already precise
             t_best = bucketed[Modality.SPEECH_BM25].best[key].t_start
-        else:  # janela semântica de ~30 s: refina para o segmento mais parecido com a consulta
+        else:  # ~30 s semantic window: refine to the segment closest to the query
             window: SpeechItem = bucketed[Modality.SPEECH_SEM].best[key]
             inside = [
                 (r["t_start"], r["t_end"], r["text"])
@@ -289,7 +287,7 @@ class SearchService:
 
     @staticmethod
     def _snippet(cand: Candidate, bucketed: dict[Modality, _Bucketed]) -> str | None:
-        for modality in (Modality.SPEECH_BM25, Modality.SPEECH_SEM):  # BM25 é um segmento curto
+        for modality in (Modality.SPEECH_BM25, Modality.SPEECH_SEM):  # BM25 is a short segment
             b = bucketed.get(modality)
             if b and cand.bucket in b.best and b.best[cand.bucket].text:
                 return str(b.best[cand.bucket].text[:SNIPPET_MAX_CHARS])
@@ -302,8 +300,8 @@ class SearchService:
         media: _SearchMedia,
         req: SearchRequest,
     ) -> list[SearchHit]:
-        """Mantém os hits cuja janela ``[t_start, t_end]`` intersecta um track de alguma das
-        ``object_classes`` (PRD 5.11) e completa o ``top_k`` com os candidatos seguintes."""
+        """Keep hits whose ``[t_start, t_end]`` window intersects a track of any requested
+        ``object_classes`` (PRD 5.11) and fill ``top_k`` with subsequent candidates."""
         if not (req.object_classes):
             raise ValueError("Object filters must be configured")
         windows = TrackRepo(media.connection).windows_by_video(

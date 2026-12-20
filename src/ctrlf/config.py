@@ -52,7 +52,7 @@ DEFAULT_MODELS_YAML = Path(__file__).resolve().parents[2] / "configs" / "models.
 
 
 def default_models_yaml() -> Path:
-    """``MODELS_YAML`` > ``configs/models.yaml`` do checkout > ``./configs/models.yaml`` (cwd)."""
+    """``MODELS_YAML`` > checkout ``configs/models.yaml`` > ``./configs/models.yaml`` (cwd)."""
     if env := os.environ.get("MODELS_YAML"):
         return Path(env)
     if DEFAULT_MODELS_YAML.exists():

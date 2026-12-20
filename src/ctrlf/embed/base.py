@@ -1,4 +1,4 @@
-"""Protocolos dos embedders. Todos devolvem ``float32`` L2-normalizado, shape ``(N, dim)``."""
+"""Embedder protocols. All return L2-normalized ``float32`` arrays of shape ``(N, dim)``."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ class ImageEmbedder(Protocol):
     dim: int
 
     def embed_images(self, frames_rgb: Sequence[np.ndarray]) -> np.ndarray:
-        """``frames_rgb``: arrays ``uint8`` (H, W, 3) em RGB."""
+        """``frames_rgb``: ``uint8`` arrays of shape (H, W, 3) in RGB order."""
         ...
 
     def unload(self) -> None: ...
@@ -26,7 +26,7 @@ class ImageEmbedder(Protocol):
 
 @runtime_checkable
 class VisualTextEmbedder(Protocol):
-    """Torre de texto do modelo visual (mesmo espaço vetorial do ``ImageEmbedder``)."""
+    """Text tower of the visual model (same vector space as ``ImageEmbedder``)."""
 
     slug: str
     dim: int
@@ -48,7 +48,7 @@ class SpeechEmbedder(Protocol):
 
 
 def l2_normalize(x: np.ndarray) -> np.ndarray:
-    """Normaliza linhas; linhas nulas permanecem nulas (sem NaN)."""
+    """Normalize rows; zero rows remain zero (no NaNs)."""
     x = np.asarray(x, dtype=np.float32)
     norms = np.linalg.norm(x, axis=-1, keepdims=True)
     return np.asarray(x / np.where(norms == 0, 1.0, norms))

@@ -1,4 +1,4 @@
-"""Funções executadas pelo worker RQ."""
+"""Functions executed by the RQ worker."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ log = logging.getLogger(__name__)
 
 
 def build_runtime(settings: Settings) -> Runtime:
-    """Dependências reais do worker: Chroma em modo servidor + pub/sub no Redis."""
+    """Real worker dependencies: Chroma in server mode + Redis pub/sub."""
     store = ChromaStore(
         make_client(settings),
         get_image_embedder(settings).slug,
@@ -36,7 +36,7 @@ def build_runtime(settings: Settings) -> Runtime:
 
 
 def run_index_video(payload_json: str) -> str:
-    """Entrada da task ``index_video``. A falha fica registrada em ``jobs``; não relança."""
+    """Entrypoint for the ``index_video`` task. Failures are recorded in ``jobs``; never raises."""
     task = IndexVideoTask.model_validate_json(payload_json)
     settings = get_settings()
     if not (settings.sqlite_path is not None):
@@ -52,9 +52,9 @@ def run_index_video(payload_json: str) -> str:
 def mark_interrupted(
     sqlite_path: Path | str, payload_json: str, reason: str, bus: EventBus | None = None
 ) -> bool:
-    """O RQ desistiu do job sem que o executor registrasse o desfecho (timeout de 2 h, processo
-    morto por falta de memória, worker reiniciado). Sem isto o job ficaria ``running`` para
-    sempre: o SSE nunca emitiria ``done`` e a dedup devolveria esse job morto a cada reenvio.
+    """RQ gave up on the job without the executor recording the outcome (2 h timeout, OOM kill,
+    worker restart). Without this the job would stay ``running`` forever: SSE would never emit
+    ``done`` and deduplication would keep returning the dead job on every re-upload.
     """
     task = IndexVideoTask.model_validate_json(payload_json)
     conn = open_database(sqlite_path)
@@ -64,11 +64,11 @@ def mark_interrupted(
         stage = Stage(row["stage"]) if row and row["stage"] else None
         error = JobError(
             code=ErrorCode.STAGE_FAILED,
-            message=f"O worker interrompeu a indexação: {reason}",
+            message=f"Worker interrupted indexing: {reason}",
             stage=stage,
         )
         if not jobs.fail_if_active(task.job_id, error):
-            return False  # já terminal (o executor registrou) ou job excluído
+            return False  # already terminal (executor recorded it) or job deleted
         VideoRepo(conn).set_status(task.video_id, VideoStatus.FAILED)
         progress = float(row["progress"]) if row else 0.0
     finally:
@@ -103,17 +103,17 @@ def _mark_rq_job(job: Any, reason: str) -> None:
 
 
 def on_index_failure(job: Any, _connection: Any, exc_type: Any, exc_value: Any, _tb: Any) -> None:
-    """Callback ``on_failure`` do RQ (timeout do job ou job abandonado por worker morto)."""
-    name = getattr(exc_type, "__name__", None) or "erro"
+    """RQ ``on_failure`` callback (job timeout or job abandoned by a dead worker)."""
+    name = getattr(exc_type, "__name__", None) or "error"
     _mark_rq_job(job, f"{name}: {exc_value}" if exc_value else name)
 
 
 def on_work_horse_killed(job: Any, _retpid: int, ret_val: int, _rusage: Any) -> None:
-    """O processo filho do RQ morreu (ex.: OOM); o RQ não chama ``on_failure`` nesse caso."""
-    _mark_rq_job(job, f"processo do worker encerrado (código {ret_val})")
+    """RQ work-horse died (e.g., OOM); RQ does not call ``on_failure`` in this case."""
+    _mark_rq_job(job, f"worker process terminated (code {ret_val})")
 
 
-# Suporte a capítulos (RF-21)
+# Chapter regeneration support
 def _is_chapters_payload(payload_json: str) -> bool:
     try:
         ChaptersTask.model_validate_json(payload_json)
@@ -123,7 +123,7 @@ def _is_chapters_payload(payload_json: str) -> bool:
 
 
 def run_chapters_task(payload_json: str) -> str:
-    """Entrada da task ``chapters`` (regeneração). A falha fica registrada em ``jobs``."""
+    """Entrypoint for the ``chapters`` task (regeneration). Failures are recorded in ``jobs``."""
     from ctrlf.pipeline.stage_chapters import execute_chapters  # noqa: PLC0415
 
     task = ChaptersTask.model_validate_json(payload_json)
@@ -141,13 +141,13 @@ def run_chapters_task(payload_json: str) -> str:
 def mark_chapters_interrupted(
     sqlite_path: Path | str, payload_json: str, reason: str, bus: EventBus | None = None
 ) -> bool:
-    """Como ``mark_interrupted``, mas sem tocar no status do vídeo (ele continua ``ready``)."""
+    """Like ``mark_interrupted``, without touching the video status (it stays ``ready``)."""
     task = ChaptersTask.model_validate_json(payload_json)
     conn = open_database(sqlite_path)
     try:
         error = JobError(
             code=ErrorCode.STAGE_FAILED,
-            message=f"O worker interrompeu a geração de capítulos: {reason}",
+            message=f"Worker interrupted chapter generation: {reason}",
             stage=Stage.CHAPTERS,
         )
         if not JobRepo(conn).fail_if_active(task.job_id, error):
@@ -165,5 +165,5 @@ def mark_chapters_interrupted(
 
 
 def on_chapters_failure(job: Any, connection: Any, exc_type: Any, exc_value: Any, tb: Any) -> None:
-    """Callback ``on_failure`` do RQ para a fila ``chapters``."""
-    on_index_failure(job, connection, exc_type, exc_value, tb)  # _mark_rq_job despacha pelo payload
+    """RQ ``on_failure`` callback for the ``chapters`` queue."""
+    on_index_failure(job, connection, exc_type, exc_value, tb)  # _mark_rq_job dispatches by payload

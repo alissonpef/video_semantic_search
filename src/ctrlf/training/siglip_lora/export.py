@@ -1,16 +1,16 @@
-"""Merge do LoRA no SigLIP 2 + export ONNX das torres (PRD 6.6). Roda depois do ``train.py``.
+"""Merge LoRA into SigLIP 2 and export towers to ONNX (PRD 6.6). Run after ``train.py``.
 
     uv run ctrlf train export-siglip --run runs/siglip_lora_v1 \
         --hf-out models/siglip2-ft/hf --onnx-out models/onnx/siglip2-ft-v1
 
-1. carrega o modelo base, injeta o LoRA com o mesmo rank/alvos do treino e carrega ``lora.pt``;
-2. faz o merge (``nn.Linear`` comum) e salva em formato Hugging Face (``--hf-out``);
-3. exporta vision/text para ONNX com o mesmo exportador do serviço
-   (``ctrlf.embed.siglip_onnx.export_siglip``: opset 17, batch dinâmico).
+1. load the base model, inject LoRA with training rank/targets, and load ``lora.pt``;
+2. merge into plain ``nn.Linear`` layers and save in Hugging Face format (``--hf-out``);
+3. export vision/text towers to ONNX with the service exporter
+   (``ctrlf.embed.siglip_onnx.export_siglip``: opset 17, dynamic batch).
 
-Depois (manual, PENDENTE usuário): registrar o modelo em ``configs/models.yaml`` com uma coleção
-nova (``visual_frames__siglip2-ft-v1``), reindexar e rodar o golden — aceite: R@5 ≥ baseline +
-0,05 no split de teste, sem regressão > 0,02 nas queries EN.
+Afterwards (manual, user action): register the model in ``configs/models.yaml`` under a new
+collection (``visual_frames__siglip2-ft-v1``), reindex, and run golden eval — acceptance:
+R@5 >= baseline + 0.05 on the test split, with no regression > 0.02 on EN queries.
 """
 
 from __future__ import annotations
@@ -32,24 +32,24 @@ from ctrlf.training.siglip_lora.train import inject_lora, merge_lora
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    ap.add_argument("--run", type=Path, required=True, help="diretório do train.py")
+    ap.add_argument("--run", type=Path, required=True, help="output directory from train.py")
     ap.add_argument("--hf-out", type=Path, default=Path("models/siglip2-ft/hf"))
     ap.add_argument("--onnx-out", type=Path, default=Path("models/onnx/siglip2-ft-v1"))
     args = ap.parse_args(argv)
     cfg_path, lora_path = args.run / "config.json", args.run / "lora.pt"
     if not lora_path.exists():
-        write_message(f"{lora_path} ausente (rode uv run ctrlf train siglip antes)")
+        write_message(f"{lora_path} missing (run uv run ctrlf train siglip first)")
         return 2
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
     from transformers import AutoModel, AutoProcessor  # noqa: PLC0415
 
     model = AutoModel.from_pretrained(cfg["model"], revision=cfg["revision"])
     inject_lora(model, tuple(cfg["targets"].split(",")), int(cfg["rank"]), float(cfg["alpha"]))
-    # weights_only: só tensores (sem desserializar objetos Python arbitrários do pickle)
+    # weights_only: tensors only (avoids deserializing arbitrary Python pickle objects)
     state = torch.load(lora_path, map_location="cpu", weights_only=True)
     missing = model.load_state_dict(state, strict=False)
     if missing.unexpected_keys:
-        raise SystemExit(f"chaves inesperadas no LoRA: {missing.unexpected_keys[:5]}")
+        raise SystemExit(f"unexpected LoRA keys: {missing.unexpected_keys[:5]}")
     merge_lora(model)
     args.hf_out.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(args.hf_out)

@@ -1,8 +1,8 @@
-"""Transições de estado de jobs que precisam ser atômicas: retry, cancelamento e conclusão.
+"""Atomic job state transitions: retry, cancellation, and completion.
 
-A API (retry/cancel) e o worker (executor) escrevem na mesma linha de ``jobs`` em processos
-diferentes; cada transição é um ``UPDATE ... WHERE status IN (...)`` condicional, de modo que
-um cancelamento nunca é sobrescrito por um ``running``/``succeeded`` atrasado do worker.
+The API (retry/cancel) and the worker (executor) write to the same ``jobs`` row from separate
+processes; each transition is a conditional ``UPDATE ... WHERE status IN (...)`` so that a
+cancellation is never overwritten by a late ``running``/``succeeded`` update from the worker.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ class JobControl:
 
     # ------------------------------------------------------------- worker
     def claim(self, job_id: str) -> bool:
-        """Equivale a ``JobRepo.start``, exceto se o job já foi cancelado (aí devolve False)."""
+        """Same as ``JobRepo.start``, except returns False if the job was already cancelled."""
         return self._update(
             f"UPDATE jobs SET status=?, attempts=attempts+1, error_code=NULL, error_message=NULL,"  # noqa: S608
             f" started_at=COALESCE(started_at, {_now_sql()}), finished_at=NULL"
@@ -44,7 +44,7 @@ class JobControl:
         )
 
     def finish_running(self, job_id: str, status: JobStatus, error: JobError | None = None) -> bool:
-        """Equivale a ``JobRepo.finish``, só se o job ainda estiver ``running``."""
+        """Same as ``JobRepo.finish``, only if the job is still ``running``."""
         progress_sql = ", progress=1.0, stage_progress=1.0" if status is JobStatus.SUCCEEDED else ""
         return self._update(
             f"UPDATE jobs SET status=?, error_code=?, error_message=?, finished_at={_now_sql()}"  # noqa: S608
@@ -60,15 +60,15 @@ class JobControl:
 
     # ---------------------------------------------------------------- API
     def requeue_failed(self, job_id: str, payload_json: str) -> bool:
-        """Retry: ``failed`` -> ``queued`` com o novo payload (``resume=true``). Atômico."""
+        """Retry: ``failed`` -> ``queued`` with new payload (``resume=true``). Atomic."""
         return self._update(
             "UPDATE jobs SET status=?, error_code=NULL, error_message=NULL, finished_at=NULL,"
             " payload_json=?, message=? WHERE id=? AND status=?",
-            (_Q, payload_json, "retry enfileirado", job_id, JobStatus.FAILED.value),
+            (_Q, payload_json, "retry queued", job_id, JobStatus.FAILED.value),
         )
 
     def restore_failed(self, job_id: str, error: JobError | None, payload_json: str) -> None:
-        """Desfaz ``requeue_failed`` quando a fila recusou o enfileiramento."""
+        """Undo ``requeue_failed`` when the queue rejects enqueueing."""
         self._update(
             f"UPDATE jobs SET status=?, error_code=?, error_message=?, payload_json=?,"  # noqa: S608
             f" finished_at={_now_sql()} WHERE id=? AND status=?",
@@ -83,9 +83,9 @@ class JobControl:
         )
 
     def cancel(self, job_id: str, expected: JobStatus) -> bool:
-        """``queued``/``running`` -> ``cancelled`` se o status ainda for ``expected``."""
+        """``queued``/``running`` -> ``cancelled`` if status is still ``expected``."""
         return self._update(
             f"UPDATE jobs SET status=?, message=?, finished_at={_now_sql()}"  # noqa: S608
             " WHERE id=? AND status=?",
-            (_C, "cancelado pelo usuário", job_id, expected.value),
+            (_C, "cancelled by user", job_id, expected.value),
         )

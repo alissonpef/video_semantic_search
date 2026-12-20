@@ -1,4 +1,4 @@
-"""Recepção de upload: stream para ``data/incoming/``, SHA-256, limites e validação."""
+"""Upload handling: stream to ``data/incoming/``, SHA-256, limits, and validation."""
 
 from __future__ import annotations
 
@@ -29,8 +29,8 @@ def suffix_of(filename: str | None) -> str:
     if suffix not in ALLOWED_SUFFIXES:
         raise AppError(
             ErrorCode.UNSUPPORTED_MEDIA,
-            f"Extensão não suportada: {suffix or '(nenhuma)'}.",
-            hint="Envie um arquivo .mp4, .mov ou .mkv.",
+            f"Unsupported extension: {suffix or '(none)'}.",
+            hint="Upload an .mp4, .mov, or .mkv file.",
         )
     return suffix
 
@@ -49,8 +49,8 @@ def _copy_limited(source: BinaryIO, dest: Path, max_bytes: int) -> tuple[str, in
             if size > max_bytes:
                 raise AppError(
                     ErrorCode.FILE_TOO_LARGE,
-                    f"O arquivo excede o limite de {max_bytes // (1024 * 1024)} MB.",
-                    hint="Reduza o arquivo ou aumente MAX_UPLOAD_MB.",
+                    f"The file exceeds the limit of {max_bytes // (1024 * 1024)} MB.",
+                    hint="Reduce the file size or increase MAX_UPLOAD_MB.",
                 )
             digest.update(block)
             out.write(block)
@@ -58,7 +58,7 @@ def _copy_limited(source: BinaryIO, dest: Path, max_bytes: int) -> tuple[str, in
 
 
 def store_stream(source: BinaryIO, dest_dir: Path, suffix: str, max_bytes: int) -> StoredUpload:
-    """Grava o stream em ``dest_dir`` calculando o SHA-256; aborta se passar de ``max_bytes``."""
+    """Write stream to ``dest_dir`` while computing SHA-256; abort if it exceeds ``max_bytes``."""
     dest_dir.mkdir(parents=True, exist_ok=True)
     tmp = dest_dir / f"upload_{os.urandom(6).hex()}{suffix}.part"
     try:
@@ -70,12 +70,12 @@ def store_stream(source: BinaryIO, dest_dir: Path, suffix: str, max_bytes: int) 
 
 
 def validate_media(path: Path, max_minutes: float) -> ProbeResult:
-    """ffprobe + limite de duração (RNF-13)."""
+    """ffprobe + duration limit (RNF-13)."""
     result = probe(path)
     if result.duration_s > max_minutes * 60:
         raise AppError(
             ErrorCode.DURATION_EXCEEDED,
-            f"O vídeo tem {result.duration_s / 60:.1f} min; o limite é {max_minutes} min.",
-            hint="Corte o vídeo ou aumente MAX_VIDEO_MINUTES.",
+            f"Video is {result.duration_s / 60:.1f} min; the limit is {max_minutes} min.",
+            hint="Trim the video or increase MAX_VIDEO_MINUTES.",
         )
     return result

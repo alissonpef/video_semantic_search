@@ -1,1 +1,1 @@
-"""Ingestão de vídeos (upload, YouTube, probe)."""
+"""Video ingestion (upload, YouTube, probe)."""

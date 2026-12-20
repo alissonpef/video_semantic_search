@@ -1,4 +1,4 @@
-"""Schemas de vídeos e ingestão (PRD 5.6)."""
+"""Video and ingestion schemas."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ class YouTubeIngestRequest(StrictModel):
     title: str | None = Field(default=None, max_length=200)
 
 
-class UploadOptions(StrictModel):  # enviado como campo form "options" (JSON)
+class UploadOptions(StrictModel):  # sent as form field "options" (JSON)
     cloud_vlm_allowed: bool = False
     license: Literal["own", "pexels", "cc-by", "cc-by-sa", "unknown"] = "unknown"
     title: str | None = Field(default=None, max_length=200)
@@ -40,7 +40,7 @@ class UploadOptions(StrictModel):  # enviado como campo form "options" (JSON)
 
 class IngestResponse(StrictModel):
     video_id: str
-    job_id: str | None  # None quando deduplicated=True e já indexado
+    job_id: str | None  # None when deduplicated=True and already indexed
     deduplicated: bool = False
     status_url: str  # "/jobs/{job_id}"
     events_url: str  # "/jobs/{job_id}/events"

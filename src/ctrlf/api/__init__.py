@@ -1,1 +1,1 @@
-"""API FastAPI."""
+"""FastAPI API."""

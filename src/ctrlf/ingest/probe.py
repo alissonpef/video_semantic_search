@@ -1,4 +1,4 @@
-"""Validação de mídia com ``ffprobe`` (RF-04)."""
+"""Media validation with ``ffprobe`` (RF-04)."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from ctrlf.errors import AppError
 from ctrlf.schemas.primitives import ErrorCode
 
 PROBE_TIMEOUT_S = 60
-VFR_TOLERANCE = 0.02  # diferença relativa entre r_frame_rate e avg_frame_rate
+VFR_TOLERANCE = 0.02  # relative difference between r_frame_rate and avg_frame_rate
 
 
 @dataclass(frozen=True)
@@ -28,7 +28,7 @@ class ProbeResult:
 
 
 def _rate(value: str | None) -> float | None:
-    """Converte ``"30000/1001"`` em float; ``0/0`` e vazio viram ``None``."""
+    """Convert ``"30000/1001"`` to float; ``0/0`` and empty values become ``None``."""
     if not value or "/" not in value:
         try:
             return float(value) if value else None
@@ -43,7 +43,7 @@ def _rate(value: str | None) -> float | None:
 
 
 def parse_probe(data: dict[str, Any]) -> ProbeResult:
-    """Interpreta a saída JSON do ffprobe; levanta ``UNSUPPORTED_MEDIA`` sem stream de vídeo."""
+    """Parse ffprobe JSON output; raise ``UNSUPPORTED_MEDIA`` if there is no video stream."""
     streams = data.get("streams", [])
     video = next(
         (
@@ -56,8 +56,8 @@ def parse_probe(data: dict[str, Any]) -> ProbeResult:
     if video is None:
         raise AppError(
             ErrorCode.UNSUPPORTED_MEDIA,
-            "O arquivo não contém uma stream de vídeo.",
-            hint="Envie um arquivo .mp4, .mov ou .mkv com vídeo.",
+            "The file does not contain a video stream.",
+            hint="Upload an .mp4, .mov, or .mkv file with video.",
         )
     duration = None
     for raw in (data.get("format", {}).get("duration"), video.get("duration")):
@@ -69,8 +69,8 @@ def parse_probe(data: dict[str, Any]) -> ProbeResult:
     if not duration or duration <= 0:
         raise AppError(
             ErrorCode.UNSUPPORTED_MEDIA,
-            "Não foi possível determinar a duração do vídeo.",
-            hint="O arquivo pode estar corrompido; tente reexportá-lo.",
+            "Could not determine video duration.",
+            hint="The file may be corrupted; try re-exporting it.",
         )
     avg, real = _rate(video.get("avg_frame_rate")), _rate(video.get("r_frame_rate"))
     fps = avg or real
@@ -87,13 +87,13 @@ def parse_probe(data: dict[str, Any]) -> ProbeResult:
 
 
 def probe(path: Path | str) -> ProbeResult:
-    """Executa o ffprobe e devolve os metadados do vídeo."""
+    """Run ffprobe and return video metadata."""
     ffprobe = shutil.which("ffprobe")
     if ffprobe is None:
         raise AppError(
             ErrorCode.STAGE_FAILED,
-            "ffprobe não encontrado no PATH.",
-            hint="Instale o ffmpeg (a imagem Docker já o inclui).",
+            "ffprobe not found on PATH.",
+            hint="Install ffmpeg (the Docker image already includes it).",
         )
     try:
         proc = subprocess.run(  # noqa: S603
@@ -114,15 +114,15 @@ def probe(path: Path | str) -> ProbeResult:
         )
     except subprocess.TimeoutExpired as exc:
         raise AppError(
-            ErrorCode.UNSUPPORTED_MEDIA, "O ffprobe excedeu o tempo limite ao ler o arquivo."
+            ErrorCode.UNSUPPORTED_MEDIA, "ffprobe timed out while reading the file."
         ) from exc
     if proc.returncode != 0:
         raise AppError(
             ErrorCode.UNSUPPORTED_MEDIA,
-            "O arquivo não é uma mídia de vídeo válida.",
-            hint="Envie um arquivo .mp4, .mov ou .mkv.",
+            "The file is not valid video media.",
+            hint="Upload an .mp4, .mov, or .mkv file.",
         )
     try:
         return parse_probe(json.loads(proc.stdout or "{}"))
     except json.JSONDecodeError as exc:
-        raise AppError(ErrorCode.UNSUPPORTED_MEDIA, "Saída inválida do ffprobe.") from exc
+        raise AppError(ErrorCode.UNSUPPORTED_MEDIA, "Invalid ffprobe output.") from exc

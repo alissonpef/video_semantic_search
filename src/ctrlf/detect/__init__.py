@@ -1,4 +1,4 @@
-"""Fábrica do detector conforme o modo fake/perfil."""
+"""Detector factory based on fake mode / profile."""
 
 from __future__ import annotations
 
@@ -12,6 +12,6 @@ def get_detector(settings: Settings) -> Detector:
         return FakeDetector()
     from ctrlf.detect.rfdetr_detector import (  # noqa: PLC0415
         RFDETRDetector,
-    )  # import tardio: torch/rfdetr são pesados
+    )  # lazy import: torch/rfdetr are heavy
 
     return RFDETRDetector(settings)

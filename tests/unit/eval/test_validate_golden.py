@@ -50,9 +50,9 @@ def test_valid_set_has_no_errors(tmp_path: Path, videos: Path) -> None:
 @pytest.mark.parametrize(
     ("override", "needle"),
     [
-        ({"relevant": [{"video_key": "nao_existe", "start": 0, "end": 1}]}, "inexistente"),
+        ({"relevant": [{"video_key": "nao_existe", "start": 0, "end": 1}]}, "nonexistent"),
         ({"relevant": [{"video_key": "pexels_1", "start": 5, "end": 5}]}, "start"),
-        ({"relevant": [{"video_key": "pexels_1", "start": 0, "end": 31}]}, "excede"),
+        ({"relevant": [{"video_key": "pexels_1", "start": 0, "end": 31}]}, "exceeds"),
         ({"relevant": [{"video_key": "pexels_1", "start": -1, "end": 3}]}, "start"),
         ({"relevant": []}, "relevant"),
         ({"lang": "fr"}, "lang"),
@@ -73,7 +73,7 @@ def test_rejects_duplicate_qid_and_bad_json(tmp_path: Path, videos: Path) -> Non
         json.dumps(q("g1")) + "\n" + json.dumps(q("g1")) + "\n{not json\n", encoding="utf-8"
     )
     errors, *_ = run(golden, videos)
-    assert any("duplicado" in e for e in errors)
+    assert any("duplicate" in e for e in errors)
     assert any(":3:" in e for e in errors)
 
 
@@ -82,7 +82,7 @@ def test_rejects_bad_manifest(tmp_path: Path) -> None:
     bad.write_text("a,b\n1,2\n", encoding="utf-8")
     golden = write_queries(tmp_path / "g.jsonl", [q("g1")])
     errors, *_ = run(golden, bad)
-    assert errors and "cabeçalho" in errors[0]
+    assert errors and "header" in errors[0]
 
 
 def test_manifest_source_and_duplicates(tmp_path: Path) -> None:
@@ -123,8 +123,8 @@ def test_utf8_bom_from_windows_editors_is_accepted(tmp_path: Path) -> None:
 def test_minimums_enforced(tmp_path: Path, videos: Path) -> None:
     golden = write_queries(tmp_path / "g.jsonl", [q("g1")])
     errors, *_ = validate(golden, videos, min_queries=60, min_videos=15, check_composition=False)
-    assert any("mínimo de 60 queries" in e for e in errors)
-    assert any("mínimo de 15 vídeos" in e for e in errors)
+    assert any("minimum 60 queries" in e for e in errors)
+    assert any("minimum 15 videos" in e for e in errors)
 
 
 def test_composition_requires_parallel_en_with_same_gt(tmp_path: Path, videos: Path) -> None:
@@ -152,7 +152,7 @@ def test_composition_requires_parallel_en_with_same_gt(tmp_path: Path, videos: P
     ]
     golden2 = write_queries(tmp_path / "g2.jsonl", broken)
     errors2, *_ = validate(golden2, videos, min_queries=60, min_videos=1)
-    assert any("GT idêntico" in e for e in errors2)
+    assert any("identical" in e for e in errors2)
 
 
 def test_cli_exit_codes_and_output(
@@ -170,5 +170,5 @@ def test_cli_exit_codes_and_output(
         "--no-composition",
     ]
     assert main(args) == 0
-    assert capsys.readouterr().out.strip() == "OK: 1 queries, 2 videos, 0 erros"
+    assert capsys.readouterr().out.strip() == "OK: 1 queries, 2 videos, 0 errors"
     assert main([str(golden), "--videos", str(videos)]) == 1

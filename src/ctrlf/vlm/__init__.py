@@ -1,4 +1,4 @@
-"""VLM/LLM: provedores (Ollama local, Gemini opt-in), rate limiting e a cadeia com fallback."""
+"""VLM/LLM: providers (local Ollama, opt-in Gemini), rate limiting, and fallback chain."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ __all__ = [
 
 
 def default_limiter(settings: Settings) -> RateLimiter:
-    """Redis compartilhado (API + worker) e contadores em ``vlm_usage``; em memória no modo fake."""
+    """Shared Redis (API + worker) and counters in ``vlm_usage``; in-memory in fake mode."""
     from ctrlf.db.repo_identify import VlmUsageRepo  # noqa: PLC0415
 
     if not (settings.sqlite_path is not None):
@@ -40,7 +40,7 @@ def default_limiter(settings: Settings) -> RateLimiter:
 
 
 def _real_providers(settings: Settings, limiter: RateLimiter) -> dict[str, Any]:
-    """Fábricas preguiçosas: o Gemini só é instanciado se a cadeia chegar nele."""
+    """Lazy factories: Gemini is instantiated only if the chain reaches it."""
     from ctrlf.vlm.gemini import GeminiVLM  # noqa: PLC0415
     from ctrlf.vlm.ollama import OllamaVLM  # noqa: PLC0415
 
@@ -64,9 +64,9 @@ def get_vlm_chain(
     limiter: RateLimiter | None = None,
     on_outcome: Callable[[str, str], None] | None = None,
 ) -> VLMChain:
-    """Cadeia conforme ``VLM_PROVIDER_CHAIN``. Com ``CTRLF_FAKE_MODELS=1`` usa ``FakeVLM``
-    (resposta ``{}``; o chamador valida e cai no fallback). ``providers`` injeta provedores
-    (ou fábricas sem argumentos) por nome."""
+    """Build chain from ``VLM_PROVIDER_CHAIN``. With ``CTRLF_FAKE_MODELS=1``, uses ``FakeVLM``
+    (response ``{}``; caller validates and falls back). ``providers`` injects providers
+    (or zero-argument factories) by name."""
     limiter = limiter or default_limiter(settings)
     if providers is None:
         if settings.fake_models:

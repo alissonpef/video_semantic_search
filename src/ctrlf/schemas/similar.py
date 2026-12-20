@@ -1,4 +1,4 @@
-"""Cenas semelhantes (PRD 5.6, RF-22)."""
+"""Similar scenes schemas."""
 
 from __future__ import annotations
 

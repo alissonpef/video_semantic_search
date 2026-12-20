@@ -1,4 +1,4 @@
-"""Benchmarks de indexação e de busca (PRD RNF-01/03/06/07)."""
+"""Indexing and search benchmarks (PRD RNF-01/03/06/07)."""
 
 from __future__ import annotations
 
@@ -26,11 +26,11 @@ from ctrlf.schemas.tasks import IndexOptions, IndexVideoTask
 from ctrlf.schemas.videos import VideoSource
 
 MB = 1024 * 1024
-EXCLUDED_FROM_RT = (Stage.DOWNLOAD.value,)  # RNF-01: o tempo de download não conta
+EXCLUDED_FROM_RT = (Stage.DOWNLOAD.value,)  # RNF-01: download time is excluded
 
 
 class PeakRam:
-    """Amostra o RSS do processo (e dos filhos) em uma thread e guarda o máximo."""
+    """Sample process (and child) RSS in a background thread and track the peak."""
 
     def __init__(self, interval_s: float = 0.2) -> None:
         self.interval_s = interval_s
@@ -120,7 +120,7 @@ def run_index_bench(
     runtime_factory: Callable[[Settings, Path], Runtime] | None = None,
     keep_dir: Path | None = None,
 ) -> IndexBench:
-    """Indexa ``video`` num diretório temporário e devolve tempo, RAM, VRAM e armazenamento."""
+    """Index ``video`` in a temp directory and return timing, RAM, VRAM, and storage metrics."""
     work = keep_dir or Path(tempfile.mkdtemp(prefix="ctrlf_bench_"))
     bench_settings = settings.model_copy(update={"data_dir": work, "sqlite_path": None})
     bench_settings.sqlite_path = work / "sqlite" / "ctrlf.db"
@@ -225,7 +225,7 @@ def latency_summary(latencies_ms: Sequence[float]) -> dict[str, float]:
 
 
 def time_calls(call: Callable[[int], object], n: int) -> list[float]:
-    """Mede ``n`` chamadas (ms). ``call`` recebe o índice da chamada."""
+    """Measure ``n`` calls (ms). ``call`` receives the call index."""
     out = []
     for i in range(n):
         t0 = time.perf_counter()
@@ -236,7 +236,7 @@ def time_calls(call: Callable[[int], object], n: int) -> list[float]:
 
 # ------------------------------------------------- visual_embed: torch vs onnx (E6)
 def synthetic_frames(n: int, seed: int = 0) -> list[Any]:
-    """Frames RGB 240x320 determinísticos (ruído + gradiente) para benchmarks sem vídeo."""
+    """Deterministic 240x320 RGB frames (noise + gradient) for benchmarks without a video."""
     import numpy as np  # noqa: PLC0415
 
     rng = np.random.default_rng(seed)
@@ -251,17 +251,17 @@ def synthetic_frames(n: int, seed: int = 0) -> list[Any]:
 def run_embed_bench(
     embedders: dict[str, Any], frames: Sequence[Any], *, warmup: int = 8, repeats: int = 1
 ) -> dict[str, float]:
-    """Latência por imagem de cada runtime, paridade de cosseno e ``speedup_onnx_cpu``.
+    """Per-image latency for each runtime, cosine parity, and ``speedup_onnx_cpu``.
 
-    ``embedders``: nome do runtime -> ``ImageEmbedder`` (ex.: ``{"torch": ..., "onnx": ...}``).
-    A paridade compara cada runtime com o primeiro da lista (referência).
+    ``embedders``: runtime name -> ``ImageEmbedder`` (e.g. ``{"torch": ..., "onnx": ...}``).
+    Parity compares each runtime against the first entry (reference).
     """
     import numpy as np  # noqa: PLC0415
 
     out: dict[str, float] = {"n_frames": float(len(frames))}
     outputs: dict[str, Any] = {}
     for name, embedder in embedders.items():
-        embedder.embed_images(list(frames[:warmup]))  # carga do modelo + aquecimento
+        embedder.embed_images(list(frames[:warmup]))  # model load + warmup
         best = float("inf")
         for _ in range(max(repeats, 1)):
             t0 = time.perf_counter()

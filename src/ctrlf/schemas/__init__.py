@@ -1,1 +1,1 @@
-"""Schemas Pydantic (contratos da API e das tasks)."""
+"""Pydantic schemas (API and task contracts)."""

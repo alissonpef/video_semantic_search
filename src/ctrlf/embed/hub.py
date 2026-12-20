@@ -1,4 +1,4 @@
-"""Carregamento de modelos do Hugging Face preferindo o cache local."""
+"""Hugging Face model loading preferring the local cache."""
 
 from __future__ import annotations
 
@@ -11,13 +11,13 @@ log = logging.getLogger(__name__)
 
 
 def prefer_local[T](load: Callable[..., T], *args: Any, **kwargs: Any) -> T:
-    """Revisões fixadas são imutáveis: tenta o cache antes de consultar o Hub.
+    """Pinned revisions are immutable: try the local cache before querying the Hub.
 
-    Evita idas à rede a cada carga (o Hub responde 429 com frequência e o worker deve funcionar
-    offline depois do primeiro download). Se o cache não tem os arquivos, baixa normalmente.
+    Avoids network round-trips on every load (the Hub frequently returns 429 and the worker must
+    run offline after the first download). Falls back to downloading if missing from cache.
     """
     try:
         return load(*args, local_files_only=True, **kwargs)
     except (OSError, ValueError) as exc:
-        log.info("modelo ausente do cache local (%s); baixando do Hub", type(exc).__name__)
+        log.info("model missing from local cache (%s); downloading from Hub", type(exc).__name__)
         return load(*args, **kwargs)

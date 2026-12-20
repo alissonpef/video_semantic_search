@@ -262,7 +262,7 @@
       },
       "IdentifyFeedback": {
         "additionalProperties": false,
-        "description": "Corpo de ``POST /identify/{id}/feedback`` (rota aditiva; 👍 = correct, 👎 = wrong).",
+        "description": "Body for ``POST /identify/{id}/feedback`` (thumbs up = correct, down = wrong).",
         "properties": {
           "feedback": {
             "enum": [
@@ -696,7 +696,7 @@
       },
       "RegenerateChaptersRequest": {
         "additionalProperties": false,
-        "description": "Corpo opcional de ``POST /videos/{id}/chapters:regenerate`` (PRD 5.7).",
+        "description": "Optional body for ``POST /videos/{id}/chapters:regenerate``.",
         "properties": {
           "provider_chain": {
             "anyOf": [
@@ -1391,14 +1391,14 @@
     }
   },
   "info": {
-    "title": "Ctrl+F para Vídeos",
+    "title": "Ctrl+F for Videos",
     "version": "0.1.0"
   },
   "openapi": "3.1.0",
   "paths": {
     "/crops/{name}": {
       "get": {
-        "description": "Recorte JPEG de uma identificação (``crop_url``). O caminho vem sempre do banco.",
+        "description": "JPEG crop for an identification (``crop_url``). Path always comes from the DB.",
         "operationId": "get_crop_crops__name__get",
         "parameters": [
           {
@@ -1439,7 +1439,7 @@
     },
     "/frames/{name}": {
       "get": {
-        "description": "Miniatura JPEG de um frame (``/frames/{frame_id}.jpg``). O caminho vem sempre do banco.",
+        "description": "JPEG thumbnail for a frame (``/frames/{frame_id}.jpg``). Path always comes from the DB.",
         "operationId": "get_frame_frames__name__get",
         "parameters": [
           {
@@ -1542,7 +1542,7 @@
     },
     "/identify/{ident_id}/feedback": {
       "post": {
-        "description": "Rota aditiva (D-ADR): grava 👍 (``correct``) / 👎 (``wrong``) em ``user_feedback``.",
+        "description": "Additive route: stores thumbs up (``correct``) / down (``wrong``) in ``user_feedback``.",
         "operationId": "identify_feedback_identify__ident_id__feedback_post",
         "parameters": [
           {
@@ -1677,7 +1677,7 @@
     },
     "/jobs/{job_id}:cancel": {
       "post": {
-        "description": "Cancela o job (RF-27). Terminal ou não cancelável: 202 com o estado atual, sem mudança.\n\n``queued``: sai da fila e termina aqui. ``running`` (indexação): o status vira ``cancelled``\ne o worker, que confere esse status entre estágios e em ``ctx.progress``, para, descarta o\nque gravou e publica ``done``. O vídeo fica ``failed`` (D-ADR-15).",
+        "description": "Cancel a job. Terminal or non-cancellable: 202 with current state unchanged.\n\n``queued``: removed from queue and finalized here. ``running`` (indexing): status becomes\n``cancelled`` and the worker, checking between stages and inside ``ctx.progress``, stops,\ndiscards derived outputs, and publishes ``done``. The video becomes ``failed``.",
         "operationId": "cancel_job_jobs__job_id__cancel_post",
         "parameters": [
           {
@@ -1720,7 +1720,7 @@
     },
     "/jobs/{job_id}:retry": {
       "post": {
-        "description": "Reenfileira o job com ``resume=true``; estágios em ``stages_done`` não rodam de novo.",
+        "description": "Re-enqueue the job with ``resume=true``; stages in ``stages_done`` are skipped.",
         "operationId": "retry_job_jobs__job_id__retry_post",
         "parameters": [
           {
@@ -2228,7 +2228,7 @@
     },
     "/videos/{video_id}/stream": {
       "get": {
-        "description": "FileResponse implementa HTTP Range (206) e ETag/Last-Modified.",
+        "description": "FileResponse supports HTTP Range (206) and ETag/Last-Modified.",
         "operationId": "stream_video_videos__video_id__stream_get",
         "parameters": [
           {
@@ -2281,7 +2281,7 @@
             }
           },
           {
-            "description": "Classe COCO, ex.: car",
+            "description": "COCO class, e.g. car",
             "in": "query",
             "name": "cls",
             "required": false,
@@ -2295,7 +2295,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Classe COCO, ex.: car",
+              "description": "COCO class, e.g. car",
               "title": "Cls"
             }
           }

@@ -1,4 +1,4 @@
-"""SigLIP 2 via PyTorch (D-03): texto em minúsculas, `padding="max_length"`, 64 tokens."""
+"""SigLIP 2 via PyTorch (D-03): lowercased text, `padding="max_length"`, 64 tokens."""
 
 from __future__ import annotations
 
@@ -22,12 +22,12 @@ def _batches(items: Sequence[Any], size: int) -> Iterator[Sequence[Any]]:
 
 
 def _as_tensor(output: Any) -> Any:
-    """transformers 5.x devolve ``ModelOutput`` com o embedding em ``pooler_output`` (D-ADR-04)."""
+    """transformers 5.x returns ``ModelOutput`` with embedding in ``pooler_output`` (D-ADR-04)."""
     return getattr(output, "pooler_output", output)
 
 
 class SiglipTorchEmbedder:
-    """Implementa ``ImageEmbedder`` e ``VisualTextEmbedder`` com um único modelo carregado."""
+    """Implements ``ImageEmbedder`` and ``VisualTextEmbedder`` with a single loaded model."""
 
     dim = VISUAL_DIM
 
@@ -53,7 +53,7 @@ class SiglipTorchEmbedder:
         import torch  # noqa: PLC0415
         from transformers import AutoModel, AutoProcessor  # noqa: PLC0415
 
-        log.info("carregando %s@%s em %s", self.hf_id, self.revision[:8], self.device)
+        log.info("loading %s@%s on %s", self.hf_id, self.revision[:8], self.device)
         kwargs: dict[str, Any] = {"revision": self.revision}
         if self.dtype == "float16":
             kwargs["dtype"] = torch.float16
@@ -99,7 +99,7 @@ class SiglipTorchEmbedder:
         return np.concatenate(chunks) if chunks else np.zeros((0, self.dim), dtype=np.float32)
 
     def unload(self) -> None:
-        """Libera o modelo (e a VRAM, no perfil gpu) ao fim do estágio."""
+        """Release the model (and VRAM on the gpu profile) at the end of the stage."""
         self._model = None
         self._processor = None
         gc.collect()

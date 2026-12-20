@@ -1,1 +1,1 @@
-"""Persistência SQLite."""
+"""SQLite persistence."""

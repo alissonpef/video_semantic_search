@@ -1,4 +1,4 @@
-"""Busca BM25 sobre ``transcript_fts`` (SQLite FTS5), PRD 5.11 item 3."""
+"""BM25 search over ``transcript_fts`` (SQLite FTS5), PRD 5.11 item 3."""
 
 from __future__ import annotations
 
@@ -17,11 +17,11 @@ class FtsHit:
     t_start: float
     t_end: float
     text: str
-    score: float  # bm25 do FTS5: menor = melhor
+    score: float  # FTS5 bm25: lower = better
 
 
 def build_match_query(query: str) -> str | None:
-    """Tokeniza e junta ``"termo"`` por ``OR`` (aspas escapadas). ``None`` se não há termos."""
+    """Tokenize and join ``"term"`` with ``OR`` (quotes escaped). ``None`` if no terms."""
     terms = [t.replace('"', '""') for t in _TOKEN.findall(query)]
     return " OR ".join(f'"{t}"' for t in terms) if terms else None
 

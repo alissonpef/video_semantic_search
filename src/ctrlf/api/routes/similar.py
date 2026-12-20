@@ -1,4 +1,4 @@
-"""``POST /similar`` (RF-22)."""
+"""``POST /similar``."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Preenche as `revision` de configs/models.yaml com o SHA atual de cada modelo no Hugging Face."""
+"""Populate `revision` fields in configs/models.yaml with each Hugging Face model's current SHA."""
 
 from __future__ import annotations
 
@@ -30,16 +30,14 @@ def pin(path: Path, check_only: bool = False) -> int:
         write_message(f"{model_id} -> {sha}")
     if new_text != text and not check_only:
         path.write_text(new_text, encoding="utf-8")
-        write_message(f"atualizado: {path}")
+        write_message(f"updated: {path}")
     return 0 if new_text == text or not check_only else 1
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--models", type=Path, default=ROOT / "configs" / "models.yaml")
-    parser.add_argument(
-        "--check", action="store_true", help="falha se houver revision desatualizada"
-    )
+    parser.add_argument("--check", action="store_true", help="fail if any revision is outdated")
     args = parser.parse_args(argv)
     return pin(args.models, args.check)
 

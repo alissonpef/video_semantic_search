@@ -1,10 +1,10 @@
-"""Regenera ``tests/fixtures/openapi.snapshot.json`` conscientemente (PRD 3.3).
+"""Intentionally regenerate ``tests/fixtures/openapi.snapshot.json`` (PRD 3.3).
 
-Só execute este script quando uma mudança de contrato OpenAPI for **intencional** e
-revisada contra ``docs/architecture.md`` (seções 5.6 e 5.7). Se o teste de contrato falhar sem
-mudança intencional, corrija o código da API em vez de atualizar o snapshot.
+Run this script only when an OpenAPI contract change is **intentional** and reviewed against
+``docs/architecture.md`` (sections 5.6 and 5.7). If the contract test fails without an
+intentional change, fix the API code instead of updating the snapshot.
 
-Uso::
+Usage::
 
     uv run ctrlf contract snapshot
 """
@@ -32,7 +32,7 @@ class _SnapshotSettings(Settings):
 
 
 def build_openapi_schema() -> dict[str, Any]:
-    """Schema OpenAPI determinístico, independente do ``.env`` ou ambiente local."""
+    """Deterministic OpenAPI schema, independent of ``.env`` or local environment."""
     settings = _SnapshotSettings(ctrlf_fake_models=True)
     return create_app(settings).openapi()
 
@@ -44,8 +44,8 @@ def serialize_schema(schema: dict[str, Any]) -> str:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=(
-            "Regenera tests/fixtures/openapi.snapshot.json após revisão intencional "
-            "de contrato contra docs/architecture.md."
+            "Regenerate tests/fixtures/openapi.snapshot.json after an intentional "
+            "contract review against docs/architecture.md."
         )
     )
     parser.parse_args(argv)
@@ -53,7 +53,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     SNAPSHOT_PATH.write_text(
         serialize_schema(build_openapi_schema()), encoding="utf-8", newline="\n"
     )
-    write_message(f"Snapshot OpenAPI atualizado em {SNAPSHOT_PATH.relative_to(ROOT)}")
+    write_message(f"OpenAPI snapshot updated at {SNAPSHOT_PATH.relative_to(ROOT)}")
     return 0
 
 

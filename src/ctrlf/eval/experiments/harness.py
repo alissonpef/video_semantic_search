@@ -1,4 +1,4 @@
-"""Infra comum dos experimentos: resultado, JSON em ``eval/results/`` e MLflow (opcional)."""
+"""Shared experiment infrastructure: result model, JSON in ``eval/results/``, optional MLflow."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from typing import Any
 
 log = logging.getLogger(__name__)
 
-# Experimentos do MLflow (PRD 6.7); E7 não tem linha na tabela, usa "asr-eval".
+# MLflow experiments (PRD 6.7); E7 has no row in the table and uses "asr-eval".
 MLFLOW_EXPERIMENTS = {
     "e4": "search-eval",
     "e5": "search-eval",
@@ -25,7 +25,7 @@ MLFLOW_EXPERIMENTS = {
 
 
 class ExperimentUnavailable(RuntimeError):
-    """O experimento depende de algo que só o usuário tem (dados, GPU, serviço). Exit 2."""
+    """Experiment depends on resources only the user can provide (data, GPU, service). Exit 2."""
 
     def __init__(self, reason: str, command: str | None = None) -> None:
         super().__init__(reason)
@@ -34,7 +34,7 @@ class ExperimentUnavailable(RuntimeError):
 
     def __str__(self) -> str:
         if self.command:
-            return f"{self.reason}\ncomando (PENDENTE usuário): {self.command}"
+            return f"{self.reason}\ncommand (PENDING user): {self.command}"
         return self.reason
 
 
@@ -42,7 +42,7 @@ class ExperimentUnavailable(RuntimeError):
 class ExperimentResult:
     name: str  # "e4", "e5", ...
     params: dict[str, Any] = field(default_factory=dict)
-    metrics: dict[str, Any] = field(default_factory=dict)  # aninhado: variante -> métrica
+    metrics: dict[str, Any] = field(default_factory=dict)  # nested: variant -> metric
     details: dict[str, Any] = field(default_factory=dict)
     artifacts: list[Path] = field(default_factory=list)
 
@@ -64,14 +64,14 @@ class ExperimentResult:
 def flatten(metrics: Mapping[str, Any], prefix: str = "") -> dict[str, float]:
     """``{"a": {"recall@5": 1}}`` -> ``{"a.recall_at_5": 1.0}``.
 
-    Só números (bool vira 0/1); o MLflow não aceita ``@`` em nomes de métrica.
+    Numbers only (bool becomes 0/1); MLflow does not allow ``@`` in metric names.
     """
     out: dict[str, float] = {}
     for key, value in metrics.items():
         name = f"{prefix}{key}".replace("@", "_at_")
         if isinstance(value, Mapping):
             out.update(flatten(value, f"{name}."))
-        elif isinstance(value, int | float):  # bool é subclasse de int
+        elif isinstance(value, int | float):  # bool is a subclass of int
             out[name] = float(value)
     return out
 
@@ -84,7 +84,7 @@ def write_result(result: ExperimentResult, out_dir: Path) -> Path:
 
 
 def log_mlflow(result: ExperimentResult, json_path: Path | None = None) -> None:
-    """Registra params/métricas/artefatos. Import tardio: o MLflow é opcional (``--mlflow``)."""
+    """Log params/metrics/artifacts. Lazy import: MLflow is optional (``--mlflow``)."""
     import mlflow  # noqa: PLC0415
 
     mlflow.set_experiment(result.mlflow_experiment)

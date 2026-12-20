@@ -1,7 +1,7 @@
-"""RNF-03/07: latência de /search (p50/p95/p99) e de /health contra uma API em execução.
+"""RNF-03/07: /search (p50/p95/p99) and /health latency against a running API.
 
-uv run ctrlf bench search --n 200 --mlflow          # busca (meta p95 <= 1000 ms cpu)
-uv run ctrlf bench search --n 200 --health          # /health (meta p95 < 100 ms)
+uv run ctrlf bench search --n 200 --mlflow          # search (target p95 <= 1000 ms cpu)
+uv run ctrlf bench search --n 200 --health          # /health (target p95 < 100 ms)
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ FALLBACK_QUERIES = [
     "computador",
 ]
 MODES = ("visual", "speech", "hybrid")
-TARGETS = {"search": 1000.0, "health": 100.0}  # ms (perfil cpu)
+TARGETS = {"search": 1000.0, "health": 100.0}  # ms (cpu profile)
 
 
 def pick_queries(golden: Path) -> list[str]:
@@ -50,7 +50,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--n", type=int, default=200)
     ap.add_argument("--warmup", type=int, default=10)
     ap.add_argument("--golden", type=Path, default=ROOT / "configs/eval/golden/golden_v1.jsonl")
-    ap.add_argument("--health", action="store_true", help="mede GET /health em vez de /search")
+    ap.add_argument("--health", action="store_true", help="measure GET /health instead of /search")
     ap.add_argument("--mlflow", action="store_true")
     args = ap.parse_args(argv)
 
@@ -71,12 +71,12 @@ def main(argv: list[str] | None = None) -> int:
                 return res
 
             name = "search"
-        time_calls(call, args.warmup)  # aquece modelos/caches
+        time_calls(call, args.warmup)  # warm up models/caches
         summary = latency_summary(time_calls(call, args.n))
     write_message(json.dumps({name: summary}, indent=2))
     ok = summary["p95_ms"] <= TARGETS[name]
     write_message(
-        f"p95 {summary['p95_ms']} ms (meta <= {TARGETS[name]}): {'OK' if ok else 'ACIMA DA META'}"
+        f"p95 {summary['p95_ms']} ms (target <= {TARGETS[name]}): {'OK' if ok else 'ABOVE TARGET'}"
     )
     if args.mlflow:
         import mlflow  # noqa: PLC0415

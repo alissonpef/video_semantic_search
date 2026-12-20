@@ -1,4 +1,4 @@
-"""Tipos comuns (seção 5.6 do PRD)."""
+"""Common schema types."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ class ErrorCode(StrEnum):
     YOUTUBE_DISABLED = "YOUTUBE_DISABLED"
     YOUTUBE_PLAYLIST_NOT_ALLOWED = "YOUTUBE_PLAYLIST_NOT_ALLOWED"
     YOUTUBE_BOT_CHECK = "YOUTUBE_BOT_CHECK"  # "Sign in to confirm..." / 403 / PO token
-    YOUTUBE_UNAVAILABLE = "YOUTUBE_UNAVAILABLE"  # privado, removido, geo-block
+    YOUTUBE_UNAVAILABLE = "YOUTUBE_UNAVAILABLE"  # private, removed, geo-blocked
     YOUTUBE_JS_RUNTIME_MISSING = "YOUTUBE_JS_RUNTIME_MISSING"
     VIDEO_NOT_FOUND = "VIDEO_NOT_FOUND"
     VIDEO_NOT_READY = "VIDEO_NOT_READY"
@@ -33,7 +33,7 @@ class ErrorCode(StrEnum):
 class ErrorBody(StrictModel):
     code: ErrorCode
     message: str
-    hint: str | None = None  # ex.: "Envie o arquivo .mp4 via upload."
+    hint: str | None = None  # e.g., "Upload the .mp4 file directly."
 
 
 class ErrorResponse(StrictModel):
@@ -54,7 +54,7 @@ class HealthResponse(StrictModel):
     fake_models: bool
 
 
-# ---- IDs determinísticos / únicos (PRD 5.6, "IDs") ----
+# ---- Deterministic / unique IDs ----
 def new_video_id() -> str:
     return f"vid_{uuid.uuid4().hex[:12]}"
 
@@ -64,7 +64,7 @@ def new_job_id() -> str:
 
 
 def frame_id(video_id: str, t_sec: float) -> str:
-    """``{video_id}_f{t_ms:09d}``: determinístico, permite upsert idempotente."""
+    """``{video_id}_f{t_ms:09d}``: deterministic, enables idempotent upserts."""
     return f"{video_id}_f{round(t_sec * 1000):09d}"
 
 

@@ -1,4 +1,4 @@
-"""Cenas semelhantes (RF-22): cena que contém ``t`` → embedding em ``scenes__*`` → top-K cenas."""
+"""Similar scenes (RF-22): scene containing ``t`` → embedding in ``scenes__*`` → top-K scenes."""
 
 from __future__ import annotations
 
@@ -13,11 +13,11 @@ from ctrlf.schemas.primitives import ErrorCode, scene_id
 from ctrlf.schemas.similar import SimilarHit, SimilarRequest, SimilarResponse
 
 log = logging.getLogger(__name__)
-END_TOLERANCE_S = 0.05  # t no fim exato do vídeo pertence à última cena
+END_TOLERANCE_S = 0.05  # t at the exact end of the video belongs to the last scene
 
 
 def scene_at(scenes: list[sqlite3.Row], t: float) -> sqlite3.Row | None:
-    """Cena com ``t_start <= t < t_end`` (a última também aceita ``t == t_end``)."""
+    """Scene with ``t_start <= t < t_end`` (the last scene also accepts ``t == t_end``)."""
     for scene in scenes:
         if scene["t_start"] <= t < scene["t_end"]:
             return scene
@@ -53,8 +53,8 @@ def find_similar(
     if VideoRepo(conn).get(req.video_id) is None:
         raise AppError(
             ErrorCode.VIDEO_NOT_FOUND,
-            f"Vídeo {req.video_id} não encontrado.",
-            hint="Liste os vídeos disponíveis em GET /videos.",
+            f"Video {req.video_id} not found.",
+            hint="List available videos via GET /videos.",
         )
     scenes = MediaRepo(conn).scenes(req.video_id)
     scene = scene_at(scenes, req.t)
@@ -63,8 +63,8 @@ def find_similar(
     if scene is None or emb is None or len(emb) == 0:
         raise AppError(
             ErrorCode.VIDEO_NOT_FOUND,
-            f"Nenhuma cena indexada contém t={req.t:.2f} s no vídeo {req.video_id}.",
-            hint="Use um instante dentro da duração de um vídeo já indexado (status ready).",
+            f"No indexed scene contains t={req.t:.2f} s in video {req.video_id}.",
+            hint="Use a timestamp within the duration of an indexed video (status ready).",
         )
     query_meta = {
         "video_id": req.video_id,
@@ -73,14 +73,14 @@ def find_similar(
         "t_end": scene["t_end"],
         "keyframe_id": scene["keyframe_id"] or "",
     }
-    # Excluir o próprio vídeo remove no máximo len(scenes) resultados: pede esse tanto a mais.
+    # Excluding the same video removes at most len(scenes) results: request that many extra.
     extra = len(scenes) if req.exclude_same_video else 0
     raw = store.query_scenes(emb[0], n=req.top_k + extra)
     for h in raw:
         if h.id == query_id:
             query_meta = {**query_meta, **h.metadata}
     query_hit = _hit(conn, query_meta, 1.0)
-    # Embeddings órfãos (vídeo apagado durante a indexação, Chroma fora de sincronia) não aparecem.
+    # Orphan embeddings (video deleted during indexing, Chroma out of sync) must not appear.
     alive = VideoRepo(conn).existing_ids(h.metadata["video_id"] for h in raw)
     hits = [
         _hit(conn, h.metadata, h.similarity)
@@ -91,7 +91,7 @@ def find_similar(
     ]
     hits.sort(key=lambda h: -h.similarity)
     if not req.exclude_same_video:
-        # A própria cena tem cosseno 1 por definição: vai sempre em 1º, mesmo com empates de
-        # ponto flutuante (cena idêntica em outro vídeo) ou se o HNSW aproximado a omitir.
+        # The query scene has cosine 1 by definition: always place it first, even on floating-point
+        # ties (identical scene in another video) or if approximate HNSW omits it.
         hits.insert(0, query_hit)
     return SimilarResponse(query_scene=query_hit, hits=hits[: req.top_k])

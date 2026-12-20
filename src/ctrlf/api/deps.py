@@ -1,4 +1,4 @@
-"""Dependências compartilhadas da API (settings, banco, checagem de serviços)."""
+"""Shared API dependencies (settings, database, service health checks)."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def get_services(request: Request) -> Services:
 
 
 def get_db(request: Request) -> Iterator[sqlite3.Connection]:
-    """Uma conexão por requisição (SQLite não deve ser compartilhado entre threads)."""
+    """One connection per request (SQLite must not be shared across threads)."""
     settings: Settings = request.app.state.settings
     if not (settings.sqlite_path is not None):
         raise ValueError("SQLite path must be configured")
@@ -51,8 +51,8 @@ def check_sqlite(settings: Settings) -> str:
             conn.execute("SELECT 1").fetchone()
         finally:
             conn.close()
-    except (sqlite3.Error, OSError) as exc:  # OSError: volume ausente/sem permissão (mkdir)
-        log.warning("sqlite indisponível: %s", exc)
+    except (sqlite3.Error, OSError) as exc:  # OSError: missing volume/no permission (mkdir)
+        log.warning("sqlite unavailable: %s", exc)
         return "error"
     else:
         return "ok"
@@ -67,7 +67,7 @@ def check_redis(settings: Settings) -> str:
         )
         client.ping()
     except (redis.RedisError, OSError) as exc:
-        log.warning("redis indisponível: %s", exc)
+        log.warning("redis unavailable: %s", exc)
         return "error"
     else:
         return "ok"
@@ -78,7 +78,7 @@ def check_chroma(settings: Settings) -> str:
     try:
         response = httpx.get(url, timeout=CHECK_TIMEOUT_S)
     except httpx.HTTPError as exc:
-        log.warning("chroma indisponível: %s", exc)
+        log.warning("chroma unavailable: %s", exc)
         return "error"
     else:
         return "ok" if response.status_code == HTTPStatus.OK else "error"

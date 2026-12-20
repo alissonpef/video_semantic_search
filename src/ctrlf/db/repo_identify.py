@@ -1,4 +1,4 @@
-"""Repositórios das tabelas ``identifications`` e ``vlm_usage`` (DDL do PRD 5.9)."""
+"""Repositories for the ``identifications`` and ``vlm_usage`` tables."""
 
 from __future__ import annotations
 
@@ -46,9 +46,9 @@ class IdentificationRepo:
 
 
 class VlmUsageRepo:
-    """Contadores diários por ``(day, provider, model)``; ``day`` no fuso America/Los_Angeles.
+    """Daily counters per ``(day, provider, model)``; ``day`` is in America/Los_Angeles.
 
-    Abre uma conexão por operação: é chamado da thread da requisição e do worker.
+    Opens one connection per operation: called from both request threads and workers.
     """
 
     def __init__(self, sqlite_path: str | Path) -> None:
@@ -75,7 +75,7 @@ class VlmUsageRepo:
         self._bump(day, provider, model, "errors_429")
 
     def get(self, day: str, provider: str, model: str) -> tuple[int, int]:
-        """``(requests, errors_429)`` do dia (zeros se não houver linha)."""
+        """``(requests, errors_429)`` for the day (zeros if no row exists)."""
         conn = connect(self.sqlite_path)
         try:
             row = conn.execute(

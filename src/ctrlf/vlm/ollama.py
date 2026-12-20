@@ -1,9 +1,9 @@
-"""Provedor Ollama local: ``POST {OLLAMA_BASE_URL}/api/chat`` com saída restrita a JSON schema.
+"""Local Ollama provider: ``POST {OLLAMA_BASE_URL}/api/chat`` constrained to a JSON schema.
 
-Contrato verificado em https://docs.ollama.com/api/chat: ``messages[].images`` (base64),
-``format`` (``"json"`` ou um JSON schema), ``stream=false``, ``keep_alive`` e a resposta em
-``message.content``. Qualquer falha (conexão, timeout, modelo ausente, OOM/5xx, JSON inválido)
-vira ``VLMUnavailable`` e a cadeia passa para o próximo provedor.
+Contract verified at https://docs.ollama.com/api/chat: ``messages[].images`` (base64),
+``format`` (``"json"`` or a JSON schema), ``stream=false``, ``keep_alive``, and response in
+``message.content``. Any failure (connection, timeout, missing model, OOM/5xx, invalid JSON)
+becomes ``VLMUnavailable`` and the chain moves on to the next provider.
 """
 
 from __future__ import annotations
@@ -24,14 +24,14 @@ KEEP_ALIVE = "2m"
 
 
 def parse_json_object(text: str) -> dict[str, Any]:
-    """Converte o texto do modelo em objeto JSON (tolera cercas de código ```json)."""
+    """Parse model text as a JSON object (tolerates ```json code fences)."""
     cleaned = text.strip()
     if cleaned.startswith("```"):
         cleaned = cleaned.strip("`")
         cleaned = cleaned[4:] if cleaned.lower().startswith("json") else cleaned
     data = json.loads(cleaned)
     if not isinstance(data, dict):
-        raise TypeError("a resposta não é um objeto JSON")
+        raise TypeError("response is not a JSON object")
     return data
 
 
@@ -79,9 +79,9 @@ class OllamaVLM:
             with httpx.Client(transport=self._transport, timeout=timeout_s) as client:
                 response = client.post(url, json=self._payload(prompt, schema, images))
         except httpx.TimeoutException as exc:
-            raise VLMUnavailable(f"ollama: timeout após {timeout_s:g} s") from exc
+            raise VLMUnavailable(f"ollama: timeout after {timeout_s:g} s") from exc
         except httpx.HTTPError as exc:
-            raise VLMUnavailable(f"ollama: sem conexão ({type(exc).__name__})") from exc
+            raise VLMUnavailable(f"ollama: connection failed ({type(exc).__name__})") from exc
         if response.status_code != HTTPStatus.OK:
             detail = _error_text(response)
             raise VLMUnavailable(f"ollama: HTTP {response.status_code}: {detail}")
@@ -89,7 +89,7 @@ class OllamaVLM:
             content = response.json()["message"]["content"]
             return parse_json_object(content)
         except (KeyError, TypeError, ValueError) as exc:
-            raise VLMUnavailable(f"ollama: resposta inválida ({type(exc).__name__})") from exc
+            raise VLMUnavailable(f"ollama: invalid response ({type(exc).__name__})") from exc
 
 
 def _error_text(response: httpx.Response) -> str:

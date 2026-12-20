@@ -1,4 +1,4 @@
-"""Wrapper do ChromaDB: 3 coleções cosseno, embeddings sempre calculados por nós (PRD 5.8)."""
+"""ChromaDB wrapper: 3 cosine collections, embeddings always computed by us (PRD 5.8)."""
 
 from __future__ import annotations
 
@@ -13,13 +13,13 @@ from ctrlf.config import Settings
 from ctrlf.index.collections import SCENES_PREFIX, SPEECH_PREFIX, VISUAL_PREFIX, collection_name
 
 log = logging.getLogger(__name__)
-UPSERT_BATCH = 500  # o Chroma limita o tamanho de cada requisição
+UPSERT_BATCH = 500  # Chroma limits the size of each request
 
 
 @dataclass(frozen=True)
 class Hit:
     id: str
-    distance: float  # cosseno: 0 = idêntico
+    distance: float  # cosine: 0 = identical
     metadata: dict[str, Any]
     document: str | None = None
 
@@ -29,14 +29,14 @@ class Hit:
 
 
 def make_client(settings: Settings) -> Any:
-    """Cliente HTTP do Chroma em modo servidor (api e worker não compartilham diretório)."""
+    """HTTP client for Chroma in server mode (api and worker do not share a directory)."""
     import chromadb  # noqa: PLC0415
 
     return chromadb.HttpClient(host=settings.chroma_host, port=settings.chroma_port)
 
 
 def close_client(client: Any) -> None:
-    """Libera handles de um cliente Chroma local (evita vazamento de FDs / EMFILE no Windows)."""
+    """Release handles for a local Chroma client (prevents FD leaks / EMFILE on Windows)."""
     close = getattr(client, "close", None)
     if callable(close):
         close()
@@ -50,7 +50,7 @@ def close_client(client: Any) -> None:
         try:
             stop()
         except Exception:
-            log.debug("falha ao parar sistema local do Chroma", exc_info=True)
+            log.debug("failed to stop local Chroma system", exc_info=True)
     ident = getattr(client, "_identifier", None)
     if ident is not None:
         try:
@@ -58,7 +58,7 @@ def close_client(client: Any) -> None:
 
             SharedSystemClient._identifier_to_system.pop(ident, None)
         except Exception:
-            log.debug("falha ao limpar cache do SharedSystemClient", exc_info=True)
+            log.debug("failed to clear SharedSystemClient cache", exc_info=True)
 
 
 def _where(video_ids: Sequence[str] | None) -> dict[str, Any] | None:
@@ -83,7 +83,7 @@ class ChromaStore:
     def ping(self) -> None:
         self.client.heartbeat()
 
-    # ---------- escrita (upsert idempotente: IDs determinísticos) ----------
+    # ---------- writes (idempotent upsert: deterministic IDs) ----------
     def _upsert(
         self,
         name: str,
@@ -93,7 +93,7 @@ class ChromaStore:
         documents: Sequence[str] | None = None,
     ) -> None:
         if not (len(ids) == len(embeddings) == len(metadatas)):
-            raise ValueError("ids, embeddings e metadatas devem ter o mesmo tamanho")
+            raise ValueError("ids, embeddings, and metadatas must have the same length")
         col = self._col(name)
         for start in range(0, len(ids), UPSERT_BATCH):
             sl = slice(start, start + UPSERT_BATCH)
@@ -125,7 +125,7 @@ class ChromaStore:
     ) -> None:
         self._upsert(self.speech_name, ids, embeddings, metadatas, documents)
 
-    # ---------- leitura ----------
+    # ---------- reads ----------
     def _query(
         self, name: str, emb: np.ndarray, n: int, video_ids: Sequence[str] | None
     ) -> list[Hit]:
@@ -174,7 +174,7 @@ class ChromaStore:
             return int(col.count())
         return len(col.get(where={"video_id": video_id}, include=[])["ids"])
 
-    # ---------- remoção ----------
+    # ---------- deletion ----------
     def delete_video(self, video_id: str) -> None:
         for name in (self.visual_name, self.scenes_name, self.speech_name):
             self._col(name).delete(where={"video_id": video_id})

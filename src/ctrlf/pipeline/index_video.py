@@ -1,7 +1,7 @@
-"""Executor idempotente do pipeline: itera os estágios, pula os já feitos e registra erros.
+"""Idempotent pipeline executor: iterates stages, skips completed ones, and records errors.
 
-Cancelamento (RF-27) é cooperativo: o executor confere o status do job no SQLite antes de cada
-estágio e, com throttle, a cada ``ctx.progress`` dentro dos laços longos (``CancelToken``).
+Cancellation (RF-27) is cooperative: the executor checks job status in SQLite before each
+stage and, throttled, on every ``ctx.progress`` call inside long loops (``CancelToken``).
 """
 
 from __future__ import annotations
@@ -38,34 +38,34 @@ class InjectedFailure(RuntimeError):
 
 def _error_for(exc: Exception, stage: Stage) -> JobError:
     if isinstance(exc, AppError):
-        # JobError não tem campo `hint`: a dica acionável segue anexada à mensagem (A1.8).
+        # JobError has no `hint` field: append the actionable hint to the message (A1.8).
         message = f"{exc.message} {exc.hint}" if exc.hint else exc.message
         return JobError(code=exc.code, message=message, stage=stage)
-    log.exception("falha inesperada no estágio %s", stage.value)
+    log.exception("unexpected failure in stage %s", stage.value)
     return JobError(
         code=ErrorCode.STAGE_FAILED, message=f"{type(exc).__name__}: {exc}", stage=stage
     )
 
 
 def _abandon(rt: Runtime, task: IndexVideoTask, reporter: ProgressReporter) -> JobStatus:
-    """O vídeo foi excluído (``DELETE``) durante a indexação; o job sumiu junto (cascade).
+    """The video was deleted (``DELETE``) during indexing; the job vanished with it (cascade).
 
-    Desfaz o que os estágios gravaram depois da exclusão (embeddings, miniaturas, arquivo
-    movido) para não deixar hits fantasmas na busca, e encerra sem tocar no SQLite.
+    Reverts what stages wrote after deletion (embeddings, thumbnails, moved file)
+    to avoid leaving ghost hits in search, and exits without touching SQLite.
     """
     extra = {"job_id": task.job_id, "video_id": task.video_id}
     try:
         rt.store.delete_video(task.video_id)
     except Exception:
-        log.exception("falha ao limpar embeddings de vídeo excluído", extra=extra)
+        log.exception("failed to clean up embeddings for deleted video", extra=extra)
     remove_video_files(rt.settings, task.video_id)
     reporter.finish(JobStatus.CANCELLED)
-    log.warning("vídeo excluído durante a indexação; job abandonado", extra=extra)
+    log.warning("video deleted during indexing; job abandoned", extra=extra)
     return JobStatus.CANCELLED
 
 
 class CancellableReporter(ProgressReporter):
-    """``ctx.progress`` (laços longos dos estágios) também verifica o cancelamento."""
+    """``ctx.progress`` (long stage loops) also checks for cancellation."""
 
     def __init__(self, *args: Any, token: CancelToken, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -79,14 +79,14 @@ class CancellableReporter(ProgressReporter):
 def _cancelled(
     rt: Runtime, task: IndexVideoTask, conn: sqlite3.Connection, reporter: ProgressReporter
 ) -> JobStatus:
-    """O job foi cancelado (``POST /jobs/{id}:cancel``): descarta o que gravou e encerra.
+    """The job was cancelled (``POST /jobs/{id}:cancel``): discard outputs and exit.
 
-    O status ``cancelled`` já foi gravado pela API; o vídeo fica ``failed`` (D-ADR-15).
+    The ``cancelled`` status was already written by the API; the video stays ``failed`` (D-ADR-15).
     """
     discard_derived(rt.settings, rt.store, conn, task.video_id)
     VideoRepo(conn).set_status(task.video_id, VideoStatus.FAILED)
     reporter.finish(JobStatus.CANCELLED)
-    log.warning("job cancelado", extra={"job_id": task.job_id, "video_id": task.video_id})
+    log.warning("job cancelled", extra={"job_id": task.job_id, "video_id": task.video_id})
     return JobStatus.CANCELLED
 
 
@@ -102,9 +102,9 @@ def _run_stage(
     token.raise_if_cancelled(force=True)
     reporter.begin_stage(stage)
     if runner is None:
-        raise AppError(ErrorCode.STAGE_FAILED, f"Estágio {stage.value} não implementado.")
+        raise AppError(ErrorCode.STAGE_FAILED, f"Stage {stage.value} is not implemented.")
     if fail_at == stage.value:
-        raise InjectedFailure(f"falha injetada em {stage.value}")
+        raise InjectedFailure(f"injected failure at {stage.value}")
     runner(ctx)
     return time.perf_counter() - started
 
@@ -131,11 +131,11 @@ def _handle_stage_error(  # noqa: PLR0913, PLR0917
         message=error.message,
     )
     if not control.finish_running(task.job_id, JobStatus.FAILED, error):
-        return _cancelled(rt, task, conn, reporter)  # cancelado durante a falha
+        return _cancelled(rt, task, conn, reporter)  # cancelled while handling failure
     videos.set_status(task.video_id, VideoStatus.FAILED)
     reporter.finish(JobStatus.FAILED)
     log.exception(
-        "job falhou: %s",
+        "job failed: %s",
         error.message,
         extra={"job_id": task.job_id, "video_id": task.video_id, "stage": stage.value},
     )
@@ -145,7 +145,7 @@ def _handle_stage_error(  # noqa: PLR0913, PLR0917
 def execute(
     rt: Runtime, task: IndexVideoTask, conn: sqlite3.Connection, fail_at: str | None = None
 ) -> JobStatus:
-    """Executa (ou retoma) a indexação. Nunca levanta: o resultado fica em ``jobs``."""
+    """Execute (or resume) indexing. Never raises: outcome is recorded in ``jobs``."""
     jobs, videos, control = JobRepo(conn), VideoRepo(conn), JobControl(conn)
     fail_at = fail_at if fail_at is not None else rt.settings.ctrlf_fail_at_stage
     stages = active_stages(task)
@@ -156,38 +156,38 @@ def execute(
     ctx = StageContext(rt, task, conn, reporter)
     if videos.get(task.video_id) is None:
         return _abandon(rt, task, reporter)
-    if not control.claim(task.job_id):  # cancelado enquanto estava na fila
+    if not control.claim(task.job_id):  # cancelled while queued
         return _cancelled(rt, task, conn, reporter)
     videos.set_status(task.video_id, VideoStatus.INDEXING)
     extra = {"job_id": task.job_id, "video_id": task.video_id}
     for stage in stages:
         if stage in done:
             log.info(
-                "estágio %s já concluído; pulando",
+                "stage %s already completed; skipping",
                 stage.value,
                 extra={**extra, "stage": stage.value},
             )
             continue
         try:
             elapsed = _run_stage(ctx, CancelToken(conn, task.job_id), reporter, stage, fail_at)
-        except Exception as exc:  # noqa: BLE001 - fronteira do job; erro vira JobStatus.FAILED
+        except Exception as exc:  # noqa: BLE001 - job boundary; error becomes JobStatus.FAILED
             return _handle_stage_error(rt, task, conn, reporter, stage, exc)
-        if videos.get(task.video_id) is None:  # DELETE chegou durante o estágio
+        if videos.get(task.video_id) is None:  # DELETE arrived during the stage
             return _abandon(rt, task, reporter)
         reporter.end_stage(stage, elapsed)
         log.info(
-            "estágio concluído",
+            "stage completed",
             extra={**extra, "stage": stage.value, "elapsed_ms": round(elapsed * 1000, 1)},
         )
     if not control.finish_running(task.job_id, JobStatus.SUCCEEDED):
-        return _cancelled(rt, task, conn, reporter)  # cancelado durante o último estágio
+        return _cancelled(rt, task, conn, reporter)  # cancelled during the last stage
     _record_rt_factor(jobs, videos, task.job_id, task.video_id)
     reporter.finish(JobStatus.SUCCEEDED)
     return JobStatus.SUCCEEDED
 
 
 def _record_rt_factor(jobs: JobRepo, videos: VideoRepo, job_id: str, video_id: str) -> None:
-    """Grava ``index_rt_factor`` (tempo de indexação sem ``download`` / duração, RNF-01)."""
+    """Record ``index_rt_factor`` (indexing time excluding ``download`` / duration, RNF-01)."""
 
     video = videos.get(video_id)
     row = jobs.get_row(job_id)

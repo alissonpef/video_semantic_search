@@ -1,4 +1,4 @@
-"""ASR fake: devolve um transcript JSON fixo (``tests/fixtures/transcript.json`` por padrão)."""
+"""Fake ASR: returns a fixed JSON transcript (``fake_transcript.json`` by default)."""
 
 from __future__ import annotations
 

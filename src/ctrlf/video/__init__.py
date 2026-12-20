@@ -1,1 +1,1 @@
-"""Decodificação, cenas e amostragem de frames."""
+"""Decoding, scenes, and frame sampling."""

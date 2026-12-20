@@ -88,7 +88,7 @@ def test_flatten_write_and_unavailable_message(tmp_path: Path) -> None:
     data = json.loads(path.read_text(encoding="utf-8"))
     assert path.name == "e5.json" and data["mlflow_experiment"] == "search-eval"
     exc = ExperimentUnavailable("falta X", "uv run algo")
-    assert "PENDENTE" in str(exc) and "uv run algo" in str(exc)
+    assert "PENDING" in str(exc) and "uv run algo" in str(exc)
 
 
 def test_log_mlflow_uses_prd_experiment_name(
@@ -199,7 +199,7 @@ def test_e6_parity_with_distinct_runtimes(settings: Settings, tmp_path: Path) ->
 
 def test_e6_refuses_when_factory_ignores_runtime(settings: Settings, tmp_path: Path) -> None:
     frames = [np.zeros((4, 4, 3), dtype=np.uint8)]
-    with pytest.raises(ExperimentUnavailable, match="mesma implementação"):
+    with pytest.raises(ExperimentUnavailable, match="same implementation"):
         run_e6(settings, frames, [], tmp_path)  # fábrica real em modo fake: Fake nos dois lados
 
 
@@ -253,9 +253,9 @@ def test_e7_wer_and_gpu_skip(tmp_path: Path) -> None:
     assert "GPU" in result.details["skipped"]["turbo-int8_float16-gpu"]
     assert result.metrics["youtube-manual"]["wer"] == pytest.approx(0.2)  # "&" vs "e"
     only_gpu = [WhisperVariant("turbo", "turbo", "int8_float16", "cuda")]
-    with pytest.raises(ExperimentUnavailable, match="nenhuma variante"):
+    with pytest.raises(ExperimentUnavailable, match="no variant"):
         run_e7(audio, "x", variants=only_gpu, has_cuda=lambda: False, duration=lambda _p: 1.0)
-    with pytest.raises(ExperimentUnavailable, match="ausente"):
+    with pytest.raises(ExperimentUnavailable, match="missing"):
         run_e7(tmp_path / "nada.mp4", "x")
 
 
@@ -316,7 +316,7 @@ def test_e9_gemini_requires_opt_in_and_annotations(tmp_path: Path) -> None:
         crops = [CropGT("cozinha", 1.0, 0.5, 0.5, "x")]
         with pytest.raises(ExperimentUnavailable, match="opt-in"):
             run_e9(client, crops, ["gemini"])
-        with pytest.raises(ExperimentUnavailable, match="não indexados"):
+        with pytest.raises(ExperimentUnavailable, match="not indexed"):
             run_e9(client, [CropGT("outro", 1.0, 0.5, 0.5, "x")], ["none"])
     with pytest.raises(ExperimentUnavailable, match="crops_gt"):
         load_crops(tmp_path / "crops_gt.jsonl")
@@ -381,4 +381,4 @@ def test_run_experiments_e4_exits_2_without_videos(
         ]
     )
     err = capsys.readouterr().err
-    assert code == 2 and "vídeos do golden ausentes" in err and "ctrlf eval experiment e5" in err
+    assert code == 2 and "golden videos missing" in err and "ctrlf eval experiment e5" in err

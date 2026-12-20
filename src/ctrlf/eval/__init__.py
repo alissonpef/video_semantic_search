@@ -1,1 +1,1 @@
-"""Avaliação (métricas, golden set, QVHighlights)."""
+"""Evaluation (metrics, golden set, QVHighlights)."""

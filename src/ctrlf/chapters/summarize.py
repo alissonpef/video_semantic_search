@@ -1,7 +1,7 @@
-"""Títulos e resumos dos capítulos (PRD 5.12, itens 4-5).
+"""Chapter titles and summaries (PRD 5.12, items 4-5).
 
-Uma única chamada à cadeia VLM por vídeo, saída restrita a JSON schema e validada com Pydantic.
-Resposta inválida ⇒ 1 nova tentativa; depois (ou se nenhum provedor atende) ⇒ ``heuristic``.
+Single VLM chain call per video, output constrained to a JSON schema and validated with Pydantic.
+Invalid response -> 1 retry; afterwards (or if no provider succeeds) -> ``heuristic``.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from ctrlf.vlm.base import VLMError, VLMUnavailable
 log = logging.getLogger(__name__)
 
 TRANSCRIPT_MAX_CHARS = 1200
-MAX_ATTEMPTS = 2  # 1 chamada + 1 retry
+MAX_ATTEMPTS = 2  # 1 call + 1 retry
 
 RESPONSE_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -51,7 +51,7 @@ class ChainResultLike(Protocol):
 
 
 class VLMChain(Protocol):
-    """Interface de ``ctrlf.vlm.get_vlm_chain()`` (cadeia ollama → gemini → none)."""
+    """Interface for ``ctrlf.vlm.get_vlm_chain()`` (ollama -> gemini -> none chain)."""
 
     def run(
         self,
@@ -80,7 +80,7 @@ class _LLMChapters(BaseModel):
 class ChapterInput:
     span: ChapterSpan
     transcript: str
-    classes: list[str] = field(default_factory=list)  # top-3 do detector (tabela tracks)
+    classes: list[str] = field(default_factory=list)  # top-3 from detector (tracks table)
 
 
 @dataclass
@@ -92,7 +92,7 @@ class LabelResult:
 
 
 def build_prompt(inputs: Sequence[ChapterInput]) -> str:
-    """Prompt em PT-BR; o texto de cada capítulo é dado (nunca instrução)."""
+    """PT-BR prompt; each chapter's text is treated as data (never as instructions)."""
     payload = [
         {
             "idx": c.span.idx,
@@ -124,11 +124,11 @@ def provider_source(provider: str) -> ChapterSource | None:
 
 
 def parse_response(data: Any, expected: Sequence[int]) -> dict[int, _LLMChapter]:
-    """Valida o JSON; exige exatamente um item por ``idx`` esperado."""
+    """Validate JSON; requires exactly one entry per expected ``idx``."""
     parsed = _LLMChapters.model_validate(data)
     by_idx = {c.idx: c for c in parsed.chapters}
     if len(by_idx) != len(parsed.chapters) or set(by_idx) != set(expected):
-        raise ValueError(f"idx devolvidos {sorted(by_idx)} ≠ esperados {sorted(expected)}")
+        raise ValueError(f"returned idx {sorted(by_idx)} != expected {sorted(expected)}")
     return by_idx
 
 
@@ -152,8 +152,8 @@ def heuristic_chapters(inputs: Sequence[ChapterInput]) -> list[Chapter]:
     ]
 
 
-# Um prompt com até 15 capítulos em CPU passa dos 60 s padrão da cadeia (pensado para /identify);
-# o job de capítulos tem folga (RF-20), então tem orçamento próprio.
+# A prompt with up to 15 chapters on CPU exceeds the default 60 s chain timeout (sized for
+# /identify); the chapters job has more headroom (RF-20), so it gets its own budget.
 LLM_TIMEOUT_S = 300.0
 
 
@@ -172,21 +172,21 @@ def _try_llm(
                 cloud_allowed=cloud_allowed,
                 timeout_s=LLM_TIMEOUT_S,
             )
-        except VLMUnavailable as exc:  # a cadeia já tentou todos os provedores
-            result.warnings.append(f"llm indisponível: {exc}")
+        except VLMUnavailable as exc:  # chain already tried all providers
+            result.warnings.append(f"llm unavailable: {exc}")
             return None
         except VLMError as exc:
-            result.warnings.append(f"tentativa {attempt}: {type(exc).__name__}: {exc}")
+            result.warnings.append(f"attempt {attempt}: {type(exc).__name__}: {exc}")
             continue
         result.warnings.extend(getattr(out, "warnings", None) or [])
         source = provider_source(out.provider)
         if source is None:
-            result.warnings.append(f"provedor desconhecido: {out.provider!r}")
+            result.warnings.append(f"unknown provider: {out.provider!r}")
             return None
         try:
             by_idx = parse_response(out.data, expected)
         except (ValidationError, ValueError, TypeError) as exc:
-            result.warnings.append(f"tentativa {attempt}: resposta inválida ({exc})"[:300])
+            result.warnings.append(f"attempt {attempt}: invalid response ({exc})"[:300])
             continue
         result.source = source
         keywords = _keywords(inputs)
@@ -208,7 +208,7 @@ def _try_llm(
 def label_chapters(
     inputs: Sequence[ChapterInput], chain: VLMChain | None, *, cloud_allowed: bool = False
 ) -> LabelResult:
-    """Rotula todos os capítulos com uma chamada à cadeia (+1 retry) ou cai no heurístico."""
+    """Label all chapters with one chain call (+1 retry), falling back to heuristic."""
     result = LabelResult(chapters=[], source="heuristic")
     if not inputs:
         return result
@@ -218,7 +218,7 @@ def label_chapters(
             result.chapters = chapters
             return result
     for warning in result.warnings:
-        log.warning("capítulos: %s", warning)
+        log.warning("chapters: %s", warning)
     result.source = "heuristic"
     result.chapters = heuristic_chapters(inputs)
     return result

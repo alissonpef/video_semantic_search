@@ -1,12 +1,12 @@
-"""Zero-shot SigLIP 2 sobre o vocabulário PT-BR (PRD 5.13, passo 5).
+"""SigLIP 2 zero-shot over the PT-BR vocabulary (PRD 5.13, step 5).
 
-Vocabulário = ``configs/vocab/coco80_ptbr.tsv`` U ``configs/vocab/objects_ptbr.txt`` (sem
-duplicatas; o COCO tem precedência), prompt ``"uma foto de {label_pt}"``. Os embeddings de texto
-são calculados uma vez e cacheados em disco por modelo + revisão + conteúdo do vocabulário.
+Vocabulary = ``configs/vocab/coco80_ptbr.tsv`` U ``configs/vocab/objects_ptbr.txt``
+(deduplicated; COCO takes precedence), prompt ``"uma foto de {label_pt}"``. Text embeddings
+are computed once and cached on disk per model + revision + vocabulary content.
 
-Logits do SigLIP: ``logit = exp(logit_scale) · cos(img, txt) + logit_bias``
-(``SiglipModel.forward`` no transformers). ``prob = softmax(logits)`` sobre o vocabulário; como o
-``logit_bias`` é o mesmo para todos os rótulos, ele não altera o softmax e só a escala importa.
+SigLIP logits: ``logit = exp(logit_scale) * cos(img, txt) + logit_bias``
+(``SiglipModel.forward`` in transformers). ``prob = softmax(logits)`` over the vocabulary; since
+``logit_bias`` is constant across labels, it cancels out in softmax and only the scale matters.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ from ctrlf.schemas.identify import Candidate
 log = logging.getLogger(__name__)
 
 PROMPT_TEMPLATE = "uma foto de {label_pt}"
-DEFAULT_LOGIT_SCALE = 10.0  # só para embedders sem escala aprendida (fakes)
+DEFAULT_LOGIT_SCALE = 10.0  # only for embedders without a learned scale (fakes)
 COCO_FILE = "coco80_ptbr.tsv"
 OBJECTS_FILE = "objects_ptbr.txt"
 
@@ -40,7 +40,7 @@ class VocabEntry:
 
 
 def normalize_label(text: str) -> str:
-    """Minúsculas, sem acentos e sem espaços extras (comparação de rótulos)."""
+    """Lowercase, strip accents, and collapse whitespace (for label matching)."""
     decomposed = unicodedata.normalize("NFD", text.strip().casefold())
     stripped = "".join(c for c in decomposed if unicodedata.category(c) != "Mn")
     return " ".join(stripped.split())
@@ -49,7 +49,7 @@ def normalize_label(text: str) -> str:
 def read_coco_tsv(path: Path) -> list[VocabEntry]:
     lines = path.read_text(encoding="utf-8").splitlines()
     out = []
-    for line in lines[1:]:  # cabeçalho label_en<TAB>label_pt
+    for line in lines[1:]:  # header label_en<TAB>label_pt
         if line.strip():
             en, pt = line.split("\t")
             out.append(VocabEntry(label_pt=pt.strip(), label_en=en.strip()))
@@ -67,7 +67,7 @@ def read_objects_txt(path: Path) -> list[VocabEntry]:
 
 
 def load_vocabulary(vocab_dir: Path) -> list[VocabEntry]:
-    """União COCO-80 U objetos, sem duplicatas (rótulo PT normalizado)."""
+    """Union of COCO-80 and custom objects, deduplicated by normalized PT label."""
     seen: set[str] = set()
     vocab: list[VocabEntry] = []
     for entry in read_coco_tsv(vocab_dir / COCO_FILE) + read_objects_txt(vocab_dir / OBJECTS_FILE):
@@ -79,7 +79,7 @@ def load_vocabulary(vocab_dir: Path) -> list[VocabEntry]:
 
 
 def resolve_logit_scale(embedder: Any) -> float:
-    """``exp(logit_scale)`` do SigLIP carregado; fakes sem escala usam ``DEFAULT_LOGIT_SCALE``."""
+    """``exp(logit_scale)`` from loaded SigLIP; fakes without scale use ``DEFAULT_LOGIT_SCALE``."""
     value = getattr(embedder, "logit_scale", None)
     if callable(value):
         value = value()
@@ -109,7 +109,7 @@ class ZeroShotClassifier:
         cache_dir: Path,
     ) -> None:
         if not vocab:
-            raise ValueError("vocabulário vazio")
+            raise ValueError("empty vocabulary")
         self.vocab = list(vocab)
         self.text_embedder = text_embedder
         self.image_embedder = image_embedder
@@ -133,22 +133,22 @@ class ZeroShotClassifier:
         if path.exists():
             with np.load(path) as data:
                 text, scale = data["text"].astype(np.float32), float(data["logit_scale"])
-            log.info("embeddings do vocabulário lidos do cache %s", path.name)
+            log.info("vocabulary embeddings loaded from cache %s", path.name)
         else:
             prompts = [PROMPT_TEMPLATE.format(label_pt=e.label_pt) for e in self.vocab]
             text = l2_normalize(self.text_embedder.embed_text(prompts))
             scale = resolve_logit_scale(self.text_embedder)
             path.parent.mkdir(parents=True, exist_ok=True)
-            # Nome temporário único: requisições simultâneas (threadpool da API) ou um
-            # temporário órfão de um processo morto não colidem no mesmo arquivo.
+            # Unique temp filename: concurrent API threadpool requests or orphaned temps
+            # from crashed processes will not collide on the same file.
             tmp = path.with_name(f"{path.stem}.{uuid.uuid4().hex}.tmp.npz")
             try:
                 np.savez(tmp, text=text, logit_scale=np.float32(scale))
                 tmp.replace(path)
-            except OSError as exc:  # cache é otimização: falhar ao gravar não derruba o /identify
-                log.warning("não foi possível gravar o cache do vocabulário: %s", exc)
+            except OSError as exc:  # cache is optional; write failure must not break /identify
+                log.warning("could not write vocabulary cache: %s", exc)
                 tmp.unlink(missing_ok=True)
-            log.info("embeddings de %d rótulos cacheados em %s", len(prompts), path.name)
+            log.info("cached embeddings for %d labels in %s", len(prompts), path.name)
         self._text, self._scale = text, scale
         return text, scale
 

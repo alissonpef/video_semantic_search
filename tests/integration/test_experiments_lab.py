@@ -135,4 +135,4 @@ def test_eval_golden_grid_e8_on_fixture(client: TestClient) -> None:
     assert len(result.details["tune"]) == 27
     assert result.params["n_tune"] + result.params["n_test"] == len(GOLDEN)
     assert isinstance(result.metrics["update_defaults"], bool)
-    assert "E8: melhor no tune" in result.details["recommendation"]
+    assert "E8: best on tune" in result.details["recommendation"]

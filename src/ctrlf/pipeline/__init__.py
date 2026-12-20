@@ -1,1 +1,1 @@
-"""Pipeline de indexação."""
+"""Indexing pipeline."""

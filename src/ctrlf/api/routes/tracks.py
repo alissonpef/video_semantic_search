@@ -1,4 +1,4 @@
-"""Tracks de objetos de um vídeo (PRD 5.7, RF-25): ``GET /videos/{id}/tracks?cls=car``."""
+"""Object tracks for a video: ``GET /videos/{id}/tracks?cls=car``."""
 
 from __future__ import annotations
 
@@ -21,13 +21,13 @@ DbDep = Annotated[sqlite3.Connection, Depends(get_db)]
 def video_tracks(
     video_id: str,
     conn: DbDep,
-    cls: Annotated[str | None, Query(max_length=64, description="Classe COCO, ex.: car")] = None,
+    cls: Annotated[str | None, Query(max_length=64, description="COCO class, e.g. car")] = None,
 ) -> list[dict[str, Any]]:
     if VideoRepo(conn).get(video_id) is None:
         raise AppError(
             ErrorCode.VIDEO_NOT_FOUND,
-            f"Vídeo {video_id} não encontrado.",
-            hint="Liste os vídeos disponíveis em GET /videos.",
+            f"Video {video_id} not found.",
+            hint="List available videos via GET /videos.",
         )
     return [
         {

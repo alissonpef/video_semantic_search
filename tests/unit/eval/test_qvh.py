@@ -188,7 +188,7 @@ def test_siglip_scorer_and_run_e10_with_fakes(tmp_path: Path) -> None:
 
 
 def test_run_e10_unavailable_without_annotations(tmp_path: Path) -> None:
-    with pytest.raises(ExperimentUnavailable, match="anotações"):
+    with pytest.raises(ExperimentUnavailable, match="annotations"):
         run_e10(
             tmp_path / "x.jsonl",
             tmp_path / "ids.txt",

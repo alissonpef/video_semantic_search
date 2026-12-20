@@ -1,10 +1,10 @@
-"""Cancelamento cooperativo de jobs de indexação (RF-27) e limpeza do que o job gravou.
+"""Cooperative cancellation of indexing jobs (RF-27) and cleanup of job outputs.
 
-Semântica (docs/adr/, D-ADR-15): o job vai para ``cancelled`` e o vídeo
-para ``failed``; os dados derivados (embeddings no Chroma, linhas de cenas/frames/fala/detecções/
-capítulos, miniaturas e recortes) são descartados, porque um job cancelado não pode ser retomado
-(``POST /jobs/{id}:retry`` só aceita ``failed``) e os hits parciais apareceriam na busca. O arquivo
-de vídeo e a linha em ``videos`` ficam: ``DELETE /videos/{id}`` remove tudo.
+Semantics (docs/adr/, D-ADR-15): the job moves to ``cancelled`` and the video
+to ``failed``; derived data (Chroma embeddings, scene/frame/speech/detection/
+chapter rows, thumbnails, and crops) are discarded, because a cancelled job cannot be resumed
+(``POST /jobs/{id}:retry`` only accepts ``failed``) and partial hits would appear in search.
+The video file and the row in ``videos`` remain: ``DELETE /videos/{id}`` removes everything.
 """
 
 from __future__ import annotations
@@ -34,11 +34,11 @@ DERIVED_TABLES = (
 
 
 class JobCancelled(Exception):
-    """Levantada dentro do estágio quando o job foi cancelado (verificada em ``ctx.progress``)."""
+    """Raised inside a stage when the job was cancelled (checked in ``ctx.progress``)."""
 
 
 class CancelToken:
-    """Consulta o status do job no SQLite, no máximo a cada ``interval_s`` (exceto ``force``)."""
+    """Polls job status in SQLite at most every ``interval_s`` (unless ``force`` is set)."""
 
     def __init__(
         self,
@@ -65,12 +65,14 @@ class CancelToken:
 def discard_derived(
     settings: Settings, store: Any, conn: sqlite3.Connection, video_id: str
 ) -> None:
-    """Remove o que a indexação gravou, mantendo o vídeo. Idempotente; Chroma fora não bloqueia."""
+    """Remove indexing outputs while keeping the video. Idempotent; tolerates Chroma down."""
     try:
         store.delete_video(video_id)
-    except Exception:  # Chroma fora não impede cancelar job
-        log.exception("falha ao limpar embeddings do job cancelado", extra={"video_id": video_id})
-    for table in DERIVED_TABLES:  # nomes fixos (não vêm do usuário)
+    except Exception:  # Chroma being down must not prevent job cancellation
+        log.exception(
+            "failed to clean up embeddings for cancelled job", extra={"video_id": video_id}
+        )
+    for table in DERIVED_TABLES:  # fixed names (not user input)
         conn.execute(f"DELETE FROM {table} WHERE video_id=?", (video_id,))  # noqa: S608
     conn.commit()
     shutil.rmtree(settings.thumbs_dir / video_id, ignore_errors=True)

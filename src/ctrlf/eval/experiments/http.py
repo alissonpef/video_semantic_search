@@ -1,4 +1,4 @@
-"""Busca no golden set via HTTP contra a API em execução (mesmo caminho de ``eval_golden.py``)."""
+"""Golden set search over HTTP against the running API (same path as ``eval_golden.py``)."""
 
 from __future__ import annotations
 
@@ -12,11 +12,11 @@ from ctrlf.eval.metrics import RankedHit
 
 Searcher = Callable[[GoldenQuery], list[RankedHit]]
 
-API_COMMAND_HINT = "docker compose up -d   # API em http://localhost:8000 com o golden indexado"
+API_COMMAND_HINT = "docker compose up -d   # API at http://localhost:8000 with golden set indexed"
 
 
 def video_map(client: httpx.Client) -> dict[str, str]:
-    """``video_id -> video_key`` (a chave do manifesto vai no título)."""
+    """``video_id -> video_key`` (the manifest key is stored in the title)."""
     res = client.get("/videos", params={"status": "ready"})
     res.raise_for_status()
     return {v["id"]: v["title"] for v in res.json() if v["title"]}

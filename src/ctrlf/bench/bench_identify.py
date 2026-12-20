@@ -1,10 +1,10 @@
-"""RNF-15: latência de ``POST /identify`` (p50/p95/p99) contra uma API em execução.
+"""RNF-15: ``POST /identify`` latency (p50/p95/p99) against a running API.
 
 uv run ctrlf bench identify --video-id vid_xxx --n 50 --provider none --mlflow
 uv run ctrlf bench identify --video-id vid_xxx --n 20 --provider ollama
 
-Metas (perfil cpu): p95 <= 1500 ms sem VLM; <= 60000 ms com Ollama em CPU (20000 ms em GPU).
-Os cliques (t, x, y) são sorteados com semente fixa dentro da duração do vídeo.
+Targets (cpu profile): p95 <= 1500 ms without VLM; <= 60000 ms with Ollama on CPU (20000 ms GPU).
+Clicks (t, x, y) are sampled with a fixed seed within the video duration.
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
     with httpx.Client(base_url=args.api, timeout=120) as client:
         video = client.get(f"/videos/{args.video_id}")
         if video.status_code != HTTPStatus.OK:
-            write_message(f"vídeo {args.video_id} não encontrado na API", file=sys.stderr)
+            write_message(f"video {args.video_id} not found on API", file=sys.stderr)
             return 2
         points = clicks(float(video.json().get("duration_s") or 1.0), args.n + args.warmup)
 
@@ -64,13 +64,13 @@ def main(argv: list[str] | None = None) -> int:
             res.raise_for_status()
             return res
 
-        time_calls(call, args.warmup)  # carrega modelos e o cache de embeddings do vocabulário
+        time_calls(call, args.warmup)  # warm up models and vocabulary embeddings cache
         summary = latency_summary(time_calls(lambda i: call(i + args.warmup), args.n))
     target = args.target_ms or TARGETS_MS[args.provider]
     write_message(json.dumps({"identify": summary, "provider": args.provider}, indent=2))
     ok = summary["p95_ms"] <= target
     write_message(
-        f"p95 {summary['p95_ms']} ms (meta <= {target:g}): {'OK' if ok else 'ACIMA DA META'}"
+        f"p95 {summary['p95_ms']} ms (target <= {target:g}): {'OK' if ok else 'ABOVE TARGET'}"
     )
     if args.mlflow:
         import mlflow  # noqa: PLC0415

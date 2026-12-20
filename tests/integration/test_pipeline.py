@@ -194,7 +194,7 @@ def test_missing_source_file_fails_with_actionable_message(
     Path(task.source_ref).unlink()
     assert execute(rt, task, db) is JobStatus.FAILED
     err = JobRepo(db).get(task.job_id).error  # type: ignore[union-attr]
-    assert err is not None and err.stage is Stage.DOWNLOAD and "ausente" in err.message
+    assert err is not None and err.stage is Stage.DOWNLOAD and "missing" in err.message
 
 
 def test_non_video_file_fails_in_probe_with_unsupported_media(

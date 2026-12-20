@@ -1,6 +1,6 @@
-"""Capítulos automáticos (PRD 5.12): segmentação por cortes de cena + rótulos por LLM/heurística.
+"""Automatic chapters (PRD 5.12): scene-cut segmentation + LLM/heuristic labels.
 
-- ``segment``: score das fronteiras e seleção gulosa (45 s ≤ capítulo ≤ 300 s).
-- ``summarize``: uma chamada à cadeia VLM por vídeo, validação Pydantic, 1 retry e fallback.
-- ``heuristic``: título por TF-IDF (stopwords PT/EN) e resumo pelas primeiras frases.
+- ``segment``: boundary scoring and greedy selection (45 s <= chapter <= 300 s).
+- ``summarize``: single VLM chain call per video, Pydantic validation, 1 retry, and fallback.
+- ``heuristic``: TF-IDF title (PT/EN stopwords) and first-sentences summary.
 """

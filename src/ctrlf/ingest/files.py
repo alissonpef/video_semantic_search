@@ -1,4 +1,4 @@
-"""Arquivos de um vídeo no disco: original, legendas, temporários, miniaturas e recortes."""
+"""Per-video files on disk: original, subtitles, temporaries, thumbnails, and crops."""
 
 from __future__ import annotations
 
@@ -8,11 +8,12 @@ from ctrlf.config import Settings
 
 
 def remove_video_files(settings: Settings, video_id: str) -> None:
-    """Remove tudo o que pertence a ``video_id`` em ``data/``.
+    """Remove everything belonging to ``video_id`` under ``data/``.
 
-    Cobre o arquivo final e o que fica ao lado dele (legendas ``.vtt`` e ``.part`` do yt-dlp,
-    temporário ``.cfr.mp4`` da normalização VFR), o upload ainda em ``incoming/``, miniaturas e
-    recortes. Os IDs têm tamanho fixo, então ``{video_id}.*`` não alcança outro vídeo.
+    Covers the final file and its sidecars (``.vtt`` subtitles, yt-dlp ``.part`` files,
+    ``.cfr.mp4`` temporary from VFR normalization), any upload still in ``incoming/``,
+    thumbnails, and crops. IDs have a fixed length, so ``{video_id}.*`` never matches another
+    video.
     """
     for directory in (settings.videos_dir, settings.incoming_dir):
         for path in directory.glob(f"{video_id}.*"):

@@ -1,4 +1,4 @@
-"""Erros de aplicação mapeados para o contrato ``ErrorResponse`` (seção 5.6)."""
+"""Application errors mapped to the ``ErrorResponse`` contract (section 5.6)."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ HTTP_STATUS: dict[ErrorCode, int] = {
 
 
 class AppError(Exception):
-    """Erro de domínio com código estável, mensagem e dica acionável."""
+    """Domain error with a stable code, message, and actionable hint."""
 
     def __init__(
         self,

@@ -1,9 +1,9 @@
-"""E6 (PRD 6.3): PyTorch vs ONNX Runtime — latência/imagem, throughput, paridade de cosseno e ΔR@5.
+"""E6 (PRD 6.3): PyTorch vs ONNX Runtime — latency/image, throughput, cosine parity, and ΔR@5.
 
-Os embedders de cada runtime vêm da fábrica do serviço (``get_image_embedder`` /
-``get_visual_text_embedder``) com um ``models.yaml`` cujo bloco ``visual`` tem ``runtime: torch``
-ou ``runtime: onnx``. Se a fábrica não distinguir os runtimes (item 2.7 ausente), o experimento
-é recusado em vez de comparar um modelo com ele mesmo.
+Embedders for each runtime come from the service factory (``get_image_embedder`` /
+``get_visual_text_embedder``) with a ``models.yaml`` whose ``visual`` block has ``runtime: torch``
+or ``runtime: onnx``. If the factory does not distinguish runtimes (item 2.7 missing), the
+experiment is refused instead of comparing a model against itself.
 """
 
 from __future__ import annotations
@@ -32,13 +32,13 @@ E6_COMMAND = (
 
 
 def spread_timestamps(durations: Sequence[float], n: int = N_FRAMES) -> list[tuple[int, float]]:
-    """``n`` pares ``(índice do vídeo, t)`` distribuídos proporcionalmente à duração."""
+    """``n`` pairs ``(video_index, t)`` distributed proportionally to duration."""
     total = sum(durations)
     if total <= 0 or n <= 0:
         return []
     out: list[tuple[int, float]] = []
     step = total / n
-    idx, acc = 0, 0.0  # início do vídeo ``idx`` no eixo concatenado
+    idx, acc = 0, 0.0  # start of video ``idx`` on the concatenated timeline
     for i in range(n):
         target = (i + 0.5) * step
         while idx < len(durations) - 1 and acc + durations[idx] <= target:
@@ -49,9 +49,9 @@ def spread_timestamps(durations: Sequence[float], n: int = N_FRAMES) -> list[tup
 
 
 def cosine_parity(a: np.ndarray, b: np.ndarray) -> dict[str, float]:
-    """Cosseno linha a linha entre dois conjuntos de embeddings (já L2-normalizados ou não)."""
+    """Row-wise cosine similarity between two sets of embeddings (L2-normalized or not)."""
     if a.shape != b.shape:
-        raise ValueError(f"formas diferentes: {a.shape} vs {b.shape}")
+        raise ValueError(f"shape mismatch: {a.shape} vs {b.shape}")
     na = a / np.clip(np.linalg.norm(a, axis=1, keepdims=True), 1e-12, None)
     nb = b / np.clip(np.linalg.norm(b, axis=1, keepdims=True), 1e-12, None)
     cos = np.sum(na * nb, axis=1)
@@ -61,7 +61,7 @@ def cosine_parity(a: np.ndarray, b: np.ndarray) -> dict[str, float]:
 def time_embedding(
     embed: Callable[[Sequence[Any]], np.ndarray], items: Sequence[Any], warmup: int = 1
 ) -> tuple[np.ndarray, dict[str, float]]:
-    """Embeda ``items`` (após ``warmup`` itens de aquecimento) e mede latência e throughput."""
+    """Embed ``items`` (after ``warmup`` items) and measure latency and throughput."""
     if warmup:
         embed(list(items[:warmup]))
     t0 = time.perf_counter()
@@ -74,7 +74,7 @@ def time_embedding(
 
 
 def read_frames(videos: Sequence[LabVideo], durations: Sequence[float], n: int = N_FRAMES):  # type: ignore[no-untyped-def]
-    """Lê ``n`` frames RGB espalhados pelos vídeos (frames ilegíveis são pulados)."""
+    """Read ``n`` RGB frames spread across the videos (unreadable frames are skipped)."""
     from ctrlf.video.decode import VideoReader, bgr_to_rgb  # noqa: PLC0415
 
     wanted: dict[int, list[float]] = {}
@@ -88,7 +88,7 @@ def read_frames(videos: Sequence[LabVideo], durations: Sequence[float], n: int =
 
 
 def runtime_settings(settings: Settings, runtime: str, work: Path) -> Settings:
-    """Variante dos ``Settings`` com ``runtime`` nos blocos ``visual`` e ``detector``."""
+    """Variant of ``Settings`` with ``runtime`` in the ``visual`` and ``detector`` blocks."""
     yaml_path = write_models_yaml(
         work / runtime / "models.yaml",
         settings.profile,
@@ -96,7 +96,7 @@ def runtime_settings(settings: Settings, runtime: str, work: Path) -> Settings:
         settings.models_yaml,
     )
     update: dict[str, Any] = {"models_yaml": yaml_path, "asr_engine": "none"}
-    if "embed_runtime" in Settings.model_fields:  # EMBED_RUNTIME tem precedência sobre o yaml
+    if "embed_runtime" in Settings.model_fields:  # EMBED_RUNTIME overrides the yaml
         update["embed_runtime"] = runtime
     return settings.model_copy(update=update)
 
@@ -104,12 +104,12 @@ def runtime_settings(settings: Settings, runtime: str, work: Path) -> Settings:
 def detector_latency(
     settings_by_runtime: dict[str, Settings], frames_rgb: Sequence[np.ndarray]
 ) -> dict[str, Any]:
-    """Latência do detector (RF-DETR-N) por runtime; vazio se a fábrica não distinguir."""
+    """Detector (RF-DETR-N) latency per runtime; empty if the factory does not distinguish."""
     from ctrlf.detect import get_detector  # noqa: PLC0415
 
     detectors = {r: get_detector(s) for r, s in settings_by_runtime.items()}
     kinds = {(type(d).__name__, getattr(d, "runtime", None)) for d in detectors.values()}
-    if len(kinds) == 1:  # a mesma implementação nos dois lados: nada a comparar
+    if len(kinds) == 1:  # same implementation on both sides: nothing to compare
         return {}
     bgr = [np.ascontiguousarray(f[:, :, ::-1]) for f in frames_rgb]
     out: dict[str, Any] = {}
@@ -159,15 +159,15 @@ def run_e6(  # noqa: PLR0913
     factory: EmbedderFactory = default_factory,
     detect: bool = False,
 ) -> ExperimentResult:
-    """Paridade e velocidade em ``frames_rgb`` (256 frames do golden); ΔR@5 se ``videos``."""
+    """Parity and speed on ``frames_rgb`` (256 golden frames); ΔR@5 if ``videos`` is provided."""
     if not frames_rgb:
-        raise ExperimentUnavailable("sem frames do golden para medir", E6_COMMAND)
+        raise ExperimentUnavailable("no golden frames to measure", E6_COMMAND)
     per_runtime: dict[str, Settings] = {r: runtime_settings(settings, r, work) for r in RUNTIMES}
     embedders = {r: factory(s) for r, s in per_runtime.items()}
     if type(embedders["torch"][0]) is type(embedders["onnx"][0]):
         raise ExperimentUnavailable(
-            "a fábrica de embedders devolve a mesma implementação para runtime torch e onnx "
-            f"({type(embedders['torch'][0]).__name__}); exporte o ONNX e habilite "
+            "embedder factory returns the same implementation for torch and onnx runtimes "
+            f"({type(embedders['torch'][0]).__name__}); export ONNX and enable "
             "embed/siglip_onnx.py (item 2.7)",
             E6_COMMAND,
         )
@@ -191,7 +191,7 @@ def run_e6(  # noqa: PLR0913
         if det := detector_latency(per_runtime, frames_rgb):
             metrics["detector"] = det
         else:
-            details["detector"] = "fábrica do detector não distingue torch/onnx (pacote C)"
+            details["detector"] = "detector factory does not distinguish torch/onnx (package C)"
     if videos:
         recall = _measure_recall(per_runtime, videos, queries, work)
         metrics["recall@5"] = recall

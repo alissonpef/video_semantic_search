@@ -1,7 +1,7 @@
-"""E8 (PRD 6.3, item 2.8): grade de pesos RRF ajustada no split ``tune`` e julgada no ``test``.
+"""E8 (PRD 6.3, item 2.8): RRF weight grid tuned on ``tune`` split and evaluated on ``test``.
 
-Regra: recomendar novos defaults só se o MRR@10 no split de teste melhorar ≥ 0,02 em relação aos
-pesos atuais. O experimento só IMPRIME a recomendação; os ``Settings`` não são alterados.
+Rule: recommend new defaults only if MRR@10 on the test split improves by ≥ 0.02 over the
+current weights. This experiment only PRINTS the recommendation; ``Settings`` are never modified.
 """
 
 from __future__ import annotations
@@ -28,12 +28,12 @@ ENV_NAMES = {
 }
 
 Weights = dict[str, float]
-# (queries, pesos) -> summarize(...) (recall@K, mrr@10, n)
+# (queries, weights) -> summarize(...) (recall@K, mrr@10, n)
 WeightsEvaluator = Callable[[Sequence[GoldenQuery], Mapping[str, float]], dict[str, float]]
 
 
 def weight_grid() -> list[Weights]:
-    """As 27 combinações da tabela 6.3, em ordem determinística."""
+    """The 27 combinations from table 6.3, in deterministic order."""
     return [
         {"visual": v, "speech_sem": s, "speech_bm25": b}
         for v, s, b in itertools.product(GRID_VISUAL, GRID_SPEECH_SEM, GRID_SPEECH_BM25)
@@ -41,7 +41,7 @@ def weight_grid() -> list[Weights]:
 
 
 def default_weights() -> Weights:
-    """Defaults declarados nos ``Settings`` (sem ler .env: é o valor do código)."""
+    """Defaults declared in ``Settings`` (without reading .env: uses the code defaults)."""
     fields = Settings.model_fields
     return {
         "visual": float(fields["fusion_w_visual"].default),
@@ -57,7 +57,7 @@ def weights_label(w: Mapping[str, float]) -> str:
 def evaluator_from_searcher(
     make_searcher: Callable[[Mapping[str, float]], Callable[[GoldenQuery], Any]],
 ) -> WeightsEvaluator:
-    """Adapta uma fábrica ``pesos -> busca`` (HTTP ou em processo) para ``WeightsEvaluator``."""
+    """Adapt a ``weights -> search`` factory (HTTP or in-process) into a ``WeightsEvaluator``."""
 
     def run(queries: Sequence[GoldenQuery], weights: Mapping[str, float]) -> dict[str, float]:
         return summarize([r.rank for r in evaluate(queries, make_searcher(weights))])
@@ -90,9 +90,9 @@ def run_grid(
     grid: Sequence[Weights] | None = None,
     default: Weights | None = None,
 ) -> E8Outcome:
-    """Escolhe no ``tune`` (MRR@10, depois R@5, depois ordem da grade) e mede no ``test``."""
+    """Select on ``tune`` (MRR@10, then R@5, then grid order) and evaluate on ``test``."""
     if not tune_queries or not test_queries:
-        raise ValueError("os splits tune e test precisam de queries")
+        raise ValueError("tune and test splits must both contain queries")
     grid = list(grid or weight_grid())
     default = dict(default or default_weights())
     out = E8Outcome(default=default)
@@ -111,19 +111,18 @@ def run_grid(
 
 
 def recommendation(outcome: E8Outcome) -> str:
-    """Texto impresso ao fim do E8 (não altera nenhum arquivo)."""
+    """Text printed at the end of E8 (does not modify any files)."""
     head = (
-        f"E8: melhor no tune = {weights_label(outcome.best)}; MRR@10 no test: "
+        f"E8: best on tune = {weights_label(outcome.best)}; test MRR@10: "
         f"{outcome.test_best['mrr@10']:.4f} vs default {weights_label(outcome.default)} "
         f"{outcome.test_default['mrr@10']:.4f} (Δ = {outcome.delta_test_mrr:+.4f}; "
-        f"regra: Δ ≥ {MIN_TEST_MRR_GAIN})"
+        f"rule: Δ ≥ {MIN_TEST_MRR_GAIN})"
     )
     if not outcome.update_defaults:
-        return head + "\nRECOMENDAÇÃO: manter os defaults atuais."
+        return head + "\nRECOMMENDATION: keep current defaults."
     env = "\n".join(f"  {ENV_NAMES[k]}={v:g}" for k, v in outcome.best.items())
     return (
-        head + "\nRECOMENDAÇÃO: atualizar os defaults (config.py / .env.example / PRD 5.5) para:\n"
-        f"{env}"
+        head + f"\nRECOMMENDATION: update defaults (config.py / .env.example / PRD 5.5) to:\n{env}"
     )
 
 

@@ -146,7 +146,7 @@ def test_two_invalid_responses_fall_back_to_heuristic(bad: dict[str, Any]) -> No
     chain = StubChain(bad, bad)
     result = label_chapters(INPUTS, chain)
     assert len(chain.calls) == 2 and result.source == "heuristic"
-    assert any("resposta inválida" in w for w in result.warnings)
+    assert any("invalid response" in w for w in result.warnings)
 
 
 def test_provider_error_counts_as_a_failed_attempt() -> None:

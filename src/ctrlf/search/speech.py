@@ -1,4 +1,4 @@
-"""Recuperação da fala: e5 semântico e BM25 (PRD 5.11 itens 2 e 3)."""
+"""Speech retrieval: semantic e5 and BM25 (PRD 5.11 items 2 and 3)."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ class SpeechItem:
     video_id: str
     t_start: float
     t_end: float
-    score: float  # sem: similaridade (maior = melhor); bm25: valor do FTS5 (menor = melhor)
+    score: float  # sem: similarity (higher = better); bm25: FTS5 value (lower = better)
     text: str
 
 
@@ -72,8 +72,8 @@ def _norm_tokens(text: str) -> set[str]:
 def refine_to_segment(
     segments: Sequence[tuple[float, float, str]], query: str, window_start: float
 ) -> float:
-    """``t_best`` de um hit semântico (janela de ~30 s): início do segmento da janela com maior
-    sobreposição de termos com a consulta; sem sobreposição, o início da própria janela."""
+    """``t_best`` for a semantic hit (~30 s window): start of the segment in the window with the
+    highest term overlap with the query; on zero overlap, the start of the window itself."""
     q = _norm_tokens(query)
     best_t, best_overlap = window_start, 0
     for t_start, _t_end, text in segments:

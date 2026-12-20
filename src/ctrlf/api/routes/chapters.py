@@ -1,4 +1,4 @@
-"""Capítulos: ``GET /videos/{id}/chapters`` e ``POST /videos/{id}/chapters:regenerate`` (RF-21)."""
+"""Chapters: ``GET /videos/{id}/chapters`` and ``POST /videos/{id}/chapters:regenerate``."""
 
 from __future__ import annotations
 
@@ -38,14 +38,14 @@ def _ready_video(conn: sqlite3.Connection, video_id: str) -> sqlite3.Row:
     if row is None:
         raise AppError(
             ErrorCode.VIDEO_NOT_FOUND,
-            f"Vídeo {video_id} não encontrado.",
-            hint="Liste os vídeos disponíveis em GET /videos.",
+            f"Video {video_id} not found.",
+            hint="List available videos via GET /videos.",
         )
     if row["status"] != VideoStatus.READY.value:
         raise AppError(
             ErrorCode.VIDEO_NOT_READY,
-            f"O vídeo {video_id} ainda não está pronto (status {row['status']}).",
-            hint="Aguarde o término da indexação (GET /jobs/{id}).",
+            f"Video {video_id} is not ready yet (status {row['status']}).",
+            hint="Wait for indexing to finish (GET /jobs/{id}).",
         )
     return row
 
@@ -82,15 +82,15 @@ def regenerate_chapters(
     try:
         jobs.set_rq_id(task.job_id, services.queue.enqueue_chapters(task))
     except Exception as exc:
-        log.exception("falha ao enfileirar %s", task.job_id)
+        log.exception("failed to enqueue %s", task.job_id)
         error = JobError(
-            code=ErrorCode.STAGE_FAILED, message="Fila indisponível.", stage=Stage.CHAPTERS
+            code=ErrorCode.STAGE_FAILED, message="Queue unavailable.", stage=Stage.CHAPTERS
         )
         jobs.finish(task.job_id, JobStatus.FAILED, error=error)
         raise AppError(
             ErrorCode.STAGE_FAILED,
-            "A fila de capítulos está indisponível.",
-            hint="Verifique se o Redis está no ar (GET /health) e tente novamente.",
+            "The chapters queue is unavailable.",
+            hint="Check that Redis is running (GET /health) and try again.",
             status_code=503,
         ) from exc
     body: dict[str, Any] = RegenerateChaptersResponse(job_id=task.job_id).model_dump()

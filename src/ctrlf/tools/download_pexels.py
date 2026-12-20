@@ -1,8 +1,8 @@
-"""Baixa os vídeos Pexels do manifesto do golden set e confere os SHA-256.
+"""Download Pexels videos from the golden set manifest and verify SHA-256 checksums.
 
-Uso: ``PEXELS_API_KEY=... python -m ctrlf.tools.download_pexels
+Usage: ``PEXELS_API_KEY=... python -m ctrlf.tools.download_pexels
 --manifest configs/eval/golden/videos.csv --out data/raw --verify``.
-O repositório NÃO redistribui vídeos: só o manifesto com IDs.
+The repository does NOT redistribute videos: only the manifest with IDs.
 """
 
 from __future__ import annotations
@@ -23,9 +23,9 @@ from ctrlf.cli_output import write_message
 from ctrlf.config import Settings
 from ctrlf.eval.golden import VideoEntry, read_videos
 
-# Docs oficiais: endpoints de vídeo em /v1/videos/; os caminhos /videos/ serão descontinuados.
+# Official docs: video endpoints live under /v1/videos/; /videos/ paths are deprecated.
 API_VIDEO_URL = "https://api.pexels.com/v1/videos/videos/{id}"
-RATE_LIMIT_PER_HOUR = 200  # Pexels: 200 req/h e 20.000 req/mês
+RATE_LIMIT_PER_HOUR = 200  # Pexels: 200 req/h and 20,000 req/month
 SAFETY_MARGIN = 10
 CHUNK = 1 << 20
 TARGET_HEIGHT = 720
@@ -34,7 +34,7 @@ log = logging.getLogger("download_pexels")
 
 
 class RateLimiter:
-    """Janela deslizante de 1 h sobre chamadas à API (downloads do CDN não contam)."""
+    """1 h sliding window over API calls (CDN downloads do not count)."""
 
     def __init__(
         self,
@@ -52,7 +52,7 @@ class RateLimiter:
             self.calls.popleft()
         if len(self.calls) >= self.per_hour:
             delay = hour_s - (now - self.calls[0])
-            log.warning("limite de %d req/h atingido; aguardando %.0f s", self.per_hour, delay)
+            log.warning("rate limit of %d req/h reached; waiting %.0f s", self.per_hour, delay)
             self.sleep(max(delay, 0))
         self.calls.append(self.clock())
 
@@ -63,10 +63,10 @@ def _short_side(f: dict[str, Any]) -> int:
 
 
 def pick_file(video_files: list[dict[str, Any]]) -> dict[str, Any]:
-    """Escolhe o MP4 cujo lado menor está mais próximo de 720 px (vale para vídeos verticais).
+    """Choose the MP4 whose shorter side is closest to 720 px (works for vertical videos).
 
-    Entradas ``quality == "hls"`` (playlist .m3u8 rotulada como ``video/mp4``, sem dimensões) e
-    entradas sem dimensões são descartadas.
+    Entries with ``quality == "hls"`` (.m3u8 playlist labeled as ``video/mp4``, no dimensions) and
+    entries without dimensions are ignored.
     """
     mp4s = [
         f
@@ -77,7 +77,7 @@ def pick_file(video_files: list[dict[str, Any]]) -> dict[str, Any]:
         and _short_side(f) > 0
     ]
     if not mp4s:
-        raise ValueError("resposta da Pexels sem arquivos video/mp4 com dimensões")
+        raise ValueError("Pexels response contained no video/mp4 files with dimensions")
     return min(mp4s, key=lambda f: abs(_short_side(f) - TARGET_HEIGHT))
 
 
@@ -99,9 +99,9 @@ def download_one(
     http_unauthorized = 401
     http_too_many = 429
     if meta.status_code == http_unauthorized:
-        raise PermissionError("PEXELS_API_KEY inválida ou ausente (HTTP 401)")
+        raise PermissionError("PEXELS_API_KEY invalid or missing (HTTP 401)")
     if meta.status_code == http_too_many:
-        raise RuntimeError("Pexels respondeu 429: limite de requisições excedido; tente mais tarde")
+        raise RuntimeError("Pexels returned 429: rate limit exceeded; try again later")
     meta.raise_for_status()
     chosen = pick_file(meta.json().get("video_files", []))
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -121,13 +121,13 @@ def local_path(entry: VideoEntry, out: Path) -> Path:
 def _verify_entry(entry: VideoEntry, dest: Path, *, verify: bool) -> str | None:
     actual = sha256_of(dest)
     if not verify:
-        # Sem --verify: informa o hash para preencher a coluna sha256 do manifesto.
+        # Without --verify: print the hash to populate the manifest sha256 column.
         write_message(f"{entry.video_key} sha256={actual}")
         return None
     if not entry.sha256:
-        return f"sha256 vazio no manifesto (calculado: {actual})"
+        return f"empty sha256 in manifest (computed: {actual})"
     if actual != entry.sha256:
-        return f"sha256 difere (manifesto {entry.sha256[:12]}…, arquivo {actual[:12]}…)"
+        return f"sha256 mismatch (manifest {entry.sha256[:12]}…, file {actual[:12]}…)"
     return None
 
 
@@ -141,9 +141,9 @@ def _ensure_downloaded(
     if dest.exists():
         return None
     if entry.source != "pexels":
-        return f"arquivo próprio ausente em {dest}"
+        return f"local file missing at {dest}"
     if not api_key:
-        return "defina PEXELS_API_KEY para baixar"
+        return "set PEXELS_API_KEY to download"
     http_client = client_box[0]
     if http_client is None:
         http_client = httpx.Client()
@@ -151,7 +151,7 @@ def _ensure_downloaded(
     try:
         download_one(http_client, limiter, entry, dest, api_key)
     except (httpx.HTTPError, ValueError, RuntimeError, OSError) as exc:
-        return f"falha no download ({exc})"
+        return f"download failed ({exc})"
     return None
 
 
@@ -165,11 +165,11 @@ def run(
 ) -> int:
     try:
         entries = read_videos(manifest)
-    except (OSError, ValueError) as exc:  # ValidationError é subclasse de ValueError
-        write_message(f"ERRO: manifesto {manifest} inválido: {exc}", file=sys.stderr)
+    except (OSError, ValueError) as exc:  # ValidationError subclasses ValueError
+        write_message(f"ERROR: invalid manifest {manifest}: {exc}", file=sys.stderr)
         return 1
     if not entries:
-        write_message(f"ERRO: manifesto {manifest} não tem nenhum vídeo", file=sys.stderr)
+        write_message(f"ERROR: manifest {manifest} has no videos", file=sys.stderr)
         return 1
     limiter = RateLimiter()
     failures: dict[str, str] = {}
@@ -187,13 +187,13 @@ def run(
             client_box[0].close()
     ok = len(entries) - len(failures)
     for key, reason in failures.items():
-        write_message(f"ERRO: {key}: {reason}", file=sys.stderr)
+        write_message(f"ERROR: {key}: {reason}", file=sys.stderr)
     if failures:
-        write_message(f"falhou: {ok}/{len(entries)} ok")
+        write_message(f"failed: {ok}/{len(entries)} ok")
     elif verify:
         write_message(f"verified {ok}/{len(entries)} sha256 OK")
     else:
-        write_message(f"baixados {ok}/{len(entries)} (sem --verify: hashes não conferidos)")
+        write_message(f"downloaded {ok}/{len(entries)} (without --verify: hashes not checked)")
     return 1 if failures else 0
 
 
@@ -202,7 +202,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--out", type=Path, default=Path("data/raw"))
-    parser.add_argument("--verify", action="store_true", help="confere o sha256 do manifesto")
+    parser.add_argument("--verify", action="store_true", help="verify manifest sha256 checksums")
     args = parser.parse_args(argv)
     return run(
         args.manifest,

@@ -1,4 +1,4 @@
-"""Janelas de ~30 s a partir dos segmentos do ASR, com sobreposição de 1 segmento (RF-11)."""
+"""~30 s windows built from ASR segments, with a 1-segment overlap (RF-11)."""
 
 from __future__ import annotations
 
@@ -21,10 +21,10 @@ class SpeechWindow:
 def chunk_segments(
     segments: Sequence[TranscriptSegment], max_window_s: float = MAX_WINDOW_S
 ) -> list[SpeechWindow]:
-    """Agrupa segmentos consecutivos em janelas de duração ≤ ``max_window_s``.
+    """Group consecutive segments into windows of duration ≤ ``max_window_s``.
 
-    A janela seguinte recomeça no último segmento da anterior (sobreposição de 1 segmento),
-    salvo quando isso não avançaria. Um segmento maior que o limite forma sua própria janela.
+    The next window starts at the last segment of the previous one (1-segment overlap),
+    unless doing so would not advance. A segment longer than the limit forms its own window.
     """
     segs = sorted(segments, key=lambda s: (s.t_start, s.t_end))
     windows: list[SpeechWindow] = []
@@ -44,5 +44,5 @@ def chunk_segments(
         )
         if j >= len(segs):
             break
-        i = j - 1 if j - 1 > i else j  # sobreposição de 1 segmento, sempre avançando
+        i = j - 1 if j - 1 > i else j  # 1-segment overlap, always advancing
     return [w for w in windows if w.text]

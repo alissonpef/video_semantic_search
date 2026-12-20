@@ -1,4 +1,4 @@
-"""multilingual-e5-small (384-d): prefixos ``query: `` / ``passage: ``, pooling por média."""
+"""multilingual-e5-small (384-d): ``query: `` / ``passage: `` prefixes, mean pooling."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ class E5Embedder:
             return
         from transformers import AutoModel, AutoTokenizer  # noqa: PLC0415
 
-        log.info("carregando %s@%s em %s", self.hf_id, self.revision[:8], self.device)
+        log.info("loading %s@%s on %s", self.hf_id, self.revision[:8], self.device)
         self._tokenizer = prefer_local(
             AutoTokenizer.from_pretrained, self.hf_id, revision=self.revision
         )

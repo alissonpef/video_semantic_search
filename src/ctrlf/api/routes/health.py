@@ -13,11 +13,11 @@ from ctrlf.schemas.primitives import HealthResponse
 
 router = APIRouter(tags=["health"])
 
-HEALTH_DEADLINE_S = 2.5  # RNF-07: um serviço lento não pode travar o endpoint
+HEALTH_DEADLINE_S = 2.5  # RNF-07: a slow service must not block the endpoint
 
 
 def run_checks(settings: Settings, checks: dict[str, Callable[[Settings], str]]) -> dict[str, str]:
-    """Roda as checagens em paralelo, com prazo total; as que estouram o prazo contam como erro."""
+    """Run checks in parallel with a shared deadline; timed-out checks count as errors."""
     pool = ThreadPoolExecutor(max_workers=max(1, len(checks)), thread_name_prefix="health")
     try:
         futures = {name: pool.submit(check, settings) for name, check in checks.items()}

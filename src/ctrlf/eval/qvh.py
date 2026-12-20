@@ -1,11 +1,11 @@
-"""Moment retrieval zero-shot no QVHighlights (PRD 6.2, experimento E10).
+"""Zero-shot moment retrieval on QVHighlights (PRD 6.2, experiment E10).
 
-Definição (PRD 6.2): scores SigLIP por clipe de 2 s (frame central), suavizados com média móvel
-de 3; threshold = ``mean + 0.5·std``; a janela prevista é o trecho contíguo acima do threshold
-que contém o argmax. Métrica: R1@IoU=θ, θ ∈ {0.5, 0.7}, sem limiar de aprovação.
+Definition (PRD 6.2): SigLIP scores per 2 s clip (center frame), smoothed with a 3-clip moving
+average; threshold = ``mean + 0.5·std``; the predicted window is the contiguous segment above the
+threshold containing the argmax. Metric: R1@IoU=θ, θ ∈ {0.5, 0.7}, with no pass threshold.
 
-O núcleo (``moving_average``, ``predict_window``, ``evaluate``) é puro; a leitura de vídeos fica
-atrás de um ``FrameProvider`` injetável.
+The core (``moving_average``, ``predict_window``, ``evaluate``) is pure; video reading sits
+behind an injectable ``FrameProvider``.
 """
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ def parse_annotation(row: dict) -> QVHQuery:  # type: ignore[type-arg]
 
 
 def load_annotations(path: Path) -> list[QVHQuery]:
-    """Lê o JSONL oficial (``highlight_val_release.jsonl``)."""
+    """Read the official JSONL (``highlight_val_release.jsonl``)."""
     out = []
     with path.open(encoding="utf-8") as fh:
         for line in fh:
@@ -66,7 +66,7 @@ def load_annotations(path: Path) -> list[QVHQuery]:
 
 
 def read_ids(path: Path) -> list[int]:
-    """Um ``qid`` por linha; linhas vazias e comentários (``#``) são ignorados."""
+    """One ``qid`` per line; blank lines and comments (``#``) are ignored."""
     ids = []
     for line in path.read_text(encoding="utf-8").splitlines():
         cleaned = line.split("#", 1)[0].strip()
@@ -80,24 +80,24 @@ def subset_key(qid: int) -> str:
 
 
 def make_subset(queries: Sequence[QVHQuery], n: int = SUBSET_SIZE) -> list[int]:
-    """Subconjunto determinístico: os ``n`` qids com GT de menor ``sha256(str(qid))``."""
+    """Deterministic subset: the ``n`` qids with GT having the smallest ``sha256(str(qid))``."""
     with_gt = [q.qid for q in queries if q.windows]
     return sorted(with_gt, key=subset_key)[:n]
 
 
 def clip_centers(duration: float, clip_s: float = CLIP_S) -> list[float]:
-    """Centro de cada clipe ``[i·clip_s, min((i+1)·clip_s, duration))``."""
+    """Center of each clip ``[i·clip_s, min((i+1)·clip_s, duration))``."""
     if duration <= 0:
-        raise ValueError("duração deve ser positiva")
+        raise ValueError("duration must be positive")
     n = math.ceil(duration / clip_s - 1e-9)
     return [(i * clip_s + min((i + 1) * clip_s, duration)) / 2.0 for i in range(n)]
 
 
 def moving_average(scores: Sequence[float], window: int = SMOOTH_WINDOW) -> np.ndarray:
-    """Média móvel centrada; nas bordas, a média usa só os vizinhos existentes."""
+    """Centered moving average; at boundaries, averages only available neighbors."""
     x = np.asarray(scores, dtype=np.float64)
     if window < 1 or window % 2 == 0:
-        raise ValueError("a janela deve ser ímpar e positiva")
+        raise ValueError("window must be odd and positive")
     if x.size == 0:
         return x
     kernel = np.ones(window)
@@ -114,15 +114,15 @@ def predict_window(
     smooth: int = SMOOTH_WINDOW,
     k_std: float = THRESHOLD_STD,
 ) -> Window:
-    """Janela top-1 (segundos) a partir dos scores por clipe (PRD 6.2).
+    """Top-1 window (seconds) from per-clip scores (PRD 6.2).
 
-    O trecho contíguo com score suavizado ``>= mean + k·std`` que contém o argmax. Se o próprio
-    argmax ficar abaixo do limiar (possível com distribuições muito concentradas), a janela é só
-    o clipe do argmax.
+    The contiguous segment with smoothed score ``>= mean + k·std`` containing the argmax. If the
+    argmax itself falls below the threshold (possible with very concentrated distributions), the
+    window is just the argmax clip.
     """
     s = moving_average(scores, smooth)
     if s.size == 0:
-        raise ValueError("sem scores")
+        raise ValueError("no scores")
     threshold = float(s.mean() + k_std * s.std())
     best = int(np.argmax(s))
     lo = hi = best
@@ -139,15 +139,15 @@ def predict_window(
 
 class FrameProvider(Protocol):
     def frames(self, vid: str, times: Sequence[float]) -> list[np.ndarray | None]:
-        """Frames RGB ``uint8`` (H, W, 3) nos instantes pedidos (``None`` = ilegível).
+        """RGB ``uint8`` frames (H, W, 3) at requested timestamps (``None`` = unreadable).
 
-        Levanta ``FileNotFoundError`` se o vídeo não estiver disponível.
+        Raises ``FileNotFoundError`` if the video is unavailable.
         """
         ...
 
 
 class LocalVideoFrames:
-    """Lê ``{videos_dir}/{vid}.mp4`` (nome dos arquivos do pacote de vídeos do QVHighlights)."""
+    """Reads ``{videos_dir}/{vid}.mp4`` (QVHighlights video package naming convention)."""
 
     def __init__(self, videos_dir: Path) -> None:
         self.videos_dir = videos_dir
@@ -169,7 +169,7 @@ ClipScorer = Callable[[QVHQuery], np.ndarray]
 
 
 class SiglipClipScorer:
-    """Cosseno entre a query e o frame central de cada clipe; embeddings de vídeo em cache."""
+    """Cosine similarity between the query and each clip's center frame; video embeddings cached."""
 
     def __init__(
         self,
@@ -187,7 +187,7 @@ class SiglipClipScorer:
             frames = self.frames.frames(q.vid, centers)
             valid = [(i, frame) for i, frame in enumerate(frames) if frame is not None]
             if not valid:
-                raise FileNotFoundError(f"nenhum frame legível em {q.vid}")
+                raise FileNotFoundError(f"no readable frame in {q.vid}")
             embs = np.full((len(frames), self.image.dim), np.nan, dtype=np.float32)
             embs[[i for i, _ in valid]] = self.image.embed_images([frame for _, frame in valid])
             self._cache[q.vid] = embs
@@ -197,7 +197,7 @@ class SiglipClipScorer:
         embs = self._video_embeddings(q)
         text = self.text.embed_text([q.query])[0]
         scores = embs @ text
-        # frames ilegíveis recebem o menor score observado (não puxam a janela)
+        # unreadable frames receive the lowest observed score (do not skew the window)
         return np.asarray(np.where(np.isnan(scores), np.nanmin(scores), scores))
 
 
@@ -212,7 +212,7 @@ class QVHResult:
 @dataclass
 class QVHReport:
     results: list[QVHResult] = field(default_factory=list)
-    missing: list[int] = field(default_factory=list)  # qids sem vídeo disponível
+    missing: list[int] = field(default_factory=list)  # qids without an available video
     metrics: dict[str, float] = field(default_factory=dict)
 
 
@@ -225,14 +225,14 @@ def evaluate(  # noqa: PLR0913
     k_std: float = THRESHOLD_STD,
     thetas: Sequence[float] = THETAS,
 ) -> QVHReport:
-    """R1@IoU para cada θ sobre as queries com vídeo disponível (as demais vão em ``missing``)."""
+    """R1@IoU for each θ over queries with an available video (others go to ``missing``)."""
     report = QVHReport()
     gts: list[Sequence[Window]] = []
     for q in queries:
         try:
             scores = scorer(q)
         except FileNotFoundError as exc:
-            log.warning("qid %s sem vídeo: %s", q.qid, exc)
+            log.warning("qid %s missing video: %s", q.qid, exc)
             report.missing.append(q.qid)
             continue
         pred = predict_window(

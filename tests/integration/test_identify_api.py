@@ -56,7 +56,7 @@ def test_identify_endpoint_feedback_and_crop(client: TestClient, settings: Setti
     assert len(body.candidates) == 5 and body.confidence_level in ("alta", "media", "baixa")
     assert 0 <= body.confidence <= 1 and body.calibrated is False
     assert body.vlm is None  # FakeVLM devolve {} → fora do schema → só zero-shot
-    assert any("fora do schema" in w for w in body.warnings)
+    assert any("did not match schema" in w for w in body.warnings)
     assert [link.engine for link in body.search_links] == ["google", "bing", "duckduckgo"]
 
     crop = client.get(body.crop_url)
@@ -112,4 +112,4 @@ def test_identify_gemini_with_optin_but_no_key_returns_warning(
     assert res.status_code == 200
     body = res.json()
     assert body["vlm"] is None
-    assert any("GEMINI_API_KEY ausente" in w for w in body["warnings"])
+    assert any("GEMINI_API_KEY missing" in w for w in body["warnings"])

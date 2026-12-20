@@ -55,7 +55,7 @@ def test_isotonic_reduces_ece_and_roundtrips(tmp_path: Path) -> None:
 
 def test_refuses_fewer_than_100_samples() -> None:
     conf, correct = overconfident(99)
-    with pytest.raises(ValueError, match="mínimo 100"):
+    with pytest.raises(ValueError, match="minimum 100"):
         fit_isotonic(conf.tolist(), correct.tolist())
 
 

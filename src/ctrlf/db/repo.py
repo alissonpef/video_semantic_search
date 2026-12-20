@@ -1,4 +1,4 @@
-"""Repositórios SQLite (vídeos, jobs, cenas, frames, transcrição, janelas de fala)."""
+"""SQLite repositories (videos, jobs, scenes, frames, transcript, speech windows)."""
 
 from __future__ import annotations
 
@@ -81,10 +81,10 @@ class VideoRepo:
         return row
 
     def existing_ids(self, video_ids: Iterable[str]) -> set[str]:
-        """Subconjunto de ``video_ids`` que existe em ``videos``."""
+        """Subset of ``video_ids`` that exist in ``videos``."""
         wanted = list(dict.fromkeys(video_ids))
         found: set[str] = set()
-        for start in range(0, len(wanted), 500):  # limite de parâmetros do SQLite
+        for start in range(0, len(wanted), 500):  # SQLite parameter limit
             chunk = wanted[start : start + 500]
             rows = self.conn.execute(
                 f"SELECT id FROM videos WHERE id IN ({','.join('?' * len(chunk))})",  # noqa: S608
@@ -121,7 +121,7 @@ class VideoRepo:
         allowed = {"file_path", "title", "source_ref", "youtube_id", "sha256", "license"}
         unknown = set(fields) - allowed
         if unknown:
-            raise ValueError(f"campos não atualizáveis: {sorted(unknown)}")
+            raise ValueError(f"non-updatable fields: {sorted(unknown)}")
         if not fields:
             return
         assignments = ", ".join(f"{k}=?" for k in fields)
@@ -289,9 +289,9 @@ class JobRepo:
         self.conn.commit()
 
     def fail_if_active(self, job_id: str, error: JobError) -> bool:
-        """Marca ``failed`` só se o job ainda estiver ``queued``/``running`` (atômico).
+        """Mark ``failed`` only if the job is still ``queued``/``running`` (atomic).
 
-        Usado quando o processo do worker morre sem que o executor registre o desfecho.
+        Used when the worker process dies without the executor recording the outcome.
         """
         cur = self.conn.execute(
             f"UPDATE jobs SET status=?, error_code=?, error_message=?,"  # noqa: S608
@@ -344,7 +344,7 @@ class JobRepo:
 def global_progress(
     active_stages: Sequence[Stage], done: Iterable[Stage], current: Stage | None, stage_p: float
 ) -> float:
-    """Progresso global: pesos dos estágios ativos renormalizados para somar 1."""
+    """Global progress: weights of active stages renormalized to sum to 1."""
     total = sum(STAGE_WEIGHTS[s] for s in active_stages)
     if total <= 0:
         return 0.0
@@ -373,12 +373,12 @@ class FrameRow:
 
 
 class MediaRepo:
-    """Cenas, frames, transcrição e janelas de fala. Escritas são substituições idempotentes."""
+    """Scenes, frames, transcript, and speech windows. Writes are idempotent replacements."""
 
     def __init__(self, conn: sqlite3.Connection) -> None:
         self.conn = conn
 
-    # --- cenas ---
+    # --- scenes ---
     def replace_scenes(self, video_id: str, scenes: Sequence[SceneRow]) -> None:
         self.conn.execute("DELETE FROM scenes WHERE video_id=?", (video_id,))
         self.conn.executemany(
@@ -437,7 +437,7 @@ class MediaRepo:
         self.conn.executemany("DELETE FROM frames WHERE id=?", [(fid,) for fid in frame_ids])
         self.conn.commit()
 
-    # --- transcrição ---
+    # --- transcript ---
     def replace_transcript(
         self, video_id: str, segments: Sequence[dict[str, Any]], source: str
     ) -> None:
@@ -465,7 +465,7 @@ class MediaRepo:
             "SELECT * FROM transcript_segments WHERE video_id=? ORDER BY t_start, id", (video_id,)
         ).fetchall()
 
-    # --- janelas de fala ---
+    # --- speech windows ---
     def replace_speech_windows(self, video_id: str, windows: Sequence[dict[str, Any]]) -> None:
         self.conn.execute("DELETE FROM speech_windows WHERE video_id=?", (video_id,))
         self.conn.executemany(

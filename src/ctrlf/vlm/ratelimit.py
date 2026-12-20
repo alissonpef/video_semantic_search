@@ -1,12 +1,12 @@
-"""Rate limiting dos provedores em nuvem (PRD 5.14, RNF-08).
+"""Rate limiting for cloud providers (PRD 5.14, RNF-08).
 
-Token bucket por ``(provider, model)``: ``rl:{provider}:{model}:min`` (capacidade ``GEMINI_RPM``,
-recarga contínua de ``RPM/60`` fichas por segundo) e contador diário
-``rl:{provider}:{model}:day:{YYYY-MM-DD}`` no fuso America/Los_Angeles (reset do RPD do Gemini),
-com TTL de 48 h. O limite diário é checado **antes** da chamada: esgotado → nenhuma requisição.
+Token bucket per ``(provider, model)``: ``rl:{provider}:{model}:min`` (capacity ``GEMINI_RPM``,
+continuous refill of ``RPM/60`` tokens per second) and daily counter
+``rl:{provider}:{model}:day:{YYYY-MM-DD}`` in America/Los_Angeles (Gemini RPD reset),
+with 48 h TTL. The daily limit is checked **before** calling: exhausted -> no request.
 
-O estado mora num ``RateStore``: Redis em produção (compartilhado entre API e worker, script Lua
-atômico) e ``MemoryStore`` nos testes.
+State lives in a ``RateStore``: Redis in production (shared between API and worker, atomic Lua
+script) and ``MemoryStore`` in tests.
 """
 
 from __future__ import annotations
@@ -29,11 +29,11 @@ MINUTE_TTL_S = 300
 
 
 def daily_quota_warning(provider: str) -> str:
-    return f"{provider}: cota diária local esgotada"
+    return f"{provider}: local daily quota exhausted"
 
 
 def pt_day(now: float | None = None) -> str:
-    """Data ``YYYY-MM-DD`` no fuso do Pacífico para o instante ``now`` (epoch, s)."""
+    """Date ``YYYY-MM-DD`` in Pacific time for epoch timestamp ``now`` (seconds)."""
     instant = datetime.fromtimestamp(time.time() if now is None else now, tz=UTC)
     return instant.astimezone(PACIFIC).strftime("%Y-%m-%d")
 
@@ -48,22 +48,22 @@ def day_key(provider: str, model: str, day: str) -> str:
 
 class RateStore(Protocol):
     def get_int(self, key: str) -> int:
-        """Valor inteiro da chave (0 se ausente/expirada)."""
+        """Integer value for key (0 if missing/expired)."""
         ...
 
     def incr(self, key: str, ttl_s: int) -> int:
-        """Incrementa e devolve o novo valor; o TTL é aplicado na criação da chave."""
+        """Increment and return the new value; TTL is set on key creation."""
         ...
 
     def take_token(
         self, key: str, capacity: float, refill_per_s: float, now: float, ttl_s: int
     ) -> bool:
-        """Tenta consumir uma ficha do balde (atômico)."""
+        """Attempt to consume one token from the bucket (atomic)."""
         ...
 
 
 class MemoryStore:
-    """Implementação em memória (testes e uso sem Redis); expira chaves pelo relógio dado."""
+    """In-memory implementation (tests and no-Redis mode); expires keys using the given clock."""
 
     def __init__(self, clock: Callable[[], float] = time.time) -> None:
         self.clock = clock
@@ -132,7 +132,7 @@ return ok
 
 
 class RedisStore:
-    """``RateStore`` no Redis: contadores com ``INCR``+``EXPIRE`` e balde via script Lua."""
+    """Redis ``RateStore``: ``INCR``+``EXPIRE`` counters and bucket via Lua script."""
 
     def __init__(self, client: Any) -> None:
         self.client = client
@@ -168,7 +168,7 @@ class UsageRecorder(Protocol):
 
 
 class RateLimiter:
-    """Limites RPM/RPD por ``(provider, model)``; espelha os contadores em ``vlm_usage``."""
+    """RPM/RPD limits per ``(provider, model)``; mirrors counters in ``vlm_usage``."""
 
     def __init__(
         self,
@@ -188,12 +188,12 @@ class RateLimiter:
         return day, day_key(provider, model, day)
 
     def day_exhausted(self, provider: str, model: str) -> bool:
-        """Checagem prévia (sem consumir). Falha do store conta como esgotado (fail-closed)."""
+        """Pre-check (non-consuming). Store failures count as exhausted (fail-closed)."""
         try:
             _, key = self._day_key(provider, model)
             return self.store.get_int(key) >= self.rpd
-        except Exception as exc:  # noqa: BLE001 - fail-closed se store falhar
-            log.warning("limitador indisponível (%s); %s pulado", type(exc).__name__, provider)
+        except Exception as exc:  # noqa: BLE001 - fail-closed if store fails
+            log.warning("rate limiter unavailable (%s); skipping %s", type(exc).__name__, provider)
             return True
 
     def _reserve_quota(self, key: str, provider: str, model: str) -> None:
@@ -202,12 +202,12 @@ class RateLimiter:
         if not self.store.take_token(
             minute_key(provider, model), self.rpm, self.rpm / 60.0, self.clock(), MINUTE_TTL_S
         ):
-            raise VLMRateLimited(f"{provider}: limite local por minuto atingido")
-        if self.store.incr(key, DAY_TTL_S) > self.rpd:  # corrida entre processos
+            raise VLMRateLimited(f"{provider}: local per-minute limit reached")
+        if self.store.incr(key, DAY_TTL_S) > self.rpd:  # race across processes
             raise VLMRateLimited(daily_quota_warning(provider))
 
     def acquire(self, provider: str, model: str) -> None:
-        """Reserva uma requisição; levanta ``VLMRateLimited`` sem chamar nada se não houver cota."""
+        """Reserve one request; raise ``VLMRateLimited`` without calling if quota is exhausted."""
         try:
             day, key = self._day_key(provider, model)
             self._reserve_quota(key, provider, model)
@@ -215,7 +215,7 @@ class RateLimiter:
             raise
         except Exception as exc:
             raise VLMUnavailable(
-                f"{provider}: limitador indisponível ({type(exc).__name__})"
+                f"{provider}: rate limiter unavailable ({type(exc).__name__})"
             ) from exc
         self._record("add_request", day, provider, model)
 
@@ -227,5 +227,5 @@ class RateLimiter:
             return
         try:
             getattr(self.usage, method)(day, provider, model)
-        except Exception as exc:  # noqa: BLE001 - telemetria não pode derrubar a chamada
-            log.warning("falha ao gravar vlm_usage: %s", exc)
+        except Exception as exc:  # noqa: BLE001 - telemetry must not break the call
+            log.warning("failed to record vlm_usage: %s", exc)

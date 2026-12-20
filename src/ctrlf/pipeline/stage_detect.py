@@ -1,9 +1,8 @@
-"""Estágio ``detect_track`` (PRD 5.10, RF-25): RF-DETR-N + ByteTrack a ``DETECT_FPS``.
+"""Stage ``detect_track`` (PRD 5.10, RF-25): RF-DETR-N + ByteTrack at ``DETECT_FPS``.
 
-Amostra o vídeo a ``Settings.detect_fps``, detecta (conf ``Settings.detect_conf``), rastreia com
-uma instância de ``Tracker`` por vídeo e grava ``detections`` e ``tracks`` substituindo o que havia
-(idempotente). O detector é descarregado ao fim do estágio (R-06: pico de VRAM = máximo por
-estágio).
+Samples the video at ``Settings.detect_fps``, runs detection (conf ``Settings.detect_conf``),
+tracks with one ``Tracker`` instance per video, and replaces ``detections`` and ``tracks``
+(idempotent). The detector is unloaded at the end of the stage (R-06: peak VRAM = max per stage).
 """
 
 from __future__ import annotations
@@ -32,9 +31,9 @@ DETECT_BATCH = 8
 def sample_frames(
     path: Path, fps: float, duration_s: float | None = None
 ) -> Iterator[tuple[float, np.ndarray]]:
-    """Frames BGR a ``fps`` amostras/s, por decodificação sequencial (sem seek por amostra).
+    """BGR frames at ``fps`` samples/s via sequential decoding (no per-sample seek).
 
-    O vídeo já é CFR (o ``probe`` normaliza VFR), então o instante do frame é ``índice / fps``.
+    The video is already CFR (``probe`` normalizes VFR), so frame time is ``index / fps``.
     """
     step = 1.0 / fps
     next_t = 0.0
@@ -50,7 +49,7 @@ def sample_frames(
                 continue
             ok, frame = cap.retrieve()
             if not ok or frame is None:
-                log.warning("frame ilegível em t=%.3f (detect_track)", t)
+                log.warning("unreadable frame at t=%.3f (detect_track)", t)
                 continue
             while next_t <= t + 1e-6:
                 next_t += step
@@ -96,7 +95,7 @@ def detect_and_track(
     conf: float,
     on_frame: Callable[[float], None] | None = None,
 ) -> tuple[list[TrackRow], list[DetectionRow]]:
-    """Núcleo do estágio, sem banco: devolve as linhas de ``tracks`` e ``detections``."""
+    """DB-free core of the stage: returns ``tracks`` and ``detections`` rows."""
     tracker = Tracker(frame_rate=fps)
     tracker.reset()
     agg = TrackAggregator()
@@ -134,7 +133,7 @@ def run_detect_track(ctx: StageContext) -> None:
 
     def on_frame(t: float) -> None:
         if duration > 0:
-            ctx.progress(min(t / duration, 0.99), f"detecção {t:.0f}/{duration:.0f} s")
+            ctx.progress(min(t / duration, 0.99), f"detection {t:.0f}/{duration:.0f} s")
 
     detector = ctx.rt.models.detector()
     try:
@@ -146,11 +145,11 @@ def run_detect_track(ctx: StageContext) -> None:
             on_frame=on_frame,
         )
     finally:
-        detector.unload()  # R-06: estágios sequenciais com unload explícito
+        detector.unload()  # R-06: sequential stages with explicit unload
     TrackRepo(ctx.conn).replace(ctx.video_id, tracks, detections)
     classes = sorted({t.cls for t in tracks})
     log.info(
-        "detect_track: %d tracks, %d detecções, classes=%s",
+        "detect_track: %d tracks, %d detections, classes=%s",
         len(tracks),
         len(detections),
         classes,

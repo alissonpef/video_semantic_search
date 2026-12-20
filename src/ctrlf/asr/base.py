@@ -1,4 +1,4 @@
-"""Contrato do ASR."""
+"""ASR contract."""
 
 from __future__ import annotations
 
@@ -19,12 +19,12 @@ class TranscriptSegment:
 
 @runtime_checkable
 class ASR(Protocol):
-    requires_audio: bool  # False no fake: transcreve de um JSON mesmo sem faixa de áudio
+    requires_audio: bool  # False for fake: transcribes from a JSON even without an audio track
 
     def transcribe(
         self, path: Path, on_progress: Callable[[float], None] | None = None
     ) -> list[TranscriptSegment]:
-        """Transcreve o arquivo; ``on_progress`` recebe frações de 0 a 1."""
+        """Transcribe the file; ``on_progress`` receives fractions in ``[0, 1]``."""
         ...
 
     def unload(self) -> None: ...

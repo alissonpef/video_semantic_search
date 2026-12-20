@@ -1,4 +1,4 @@
-"""Cliente da fila: ``RqQueue`` (produção) e ``InlineQueue`` (testes, sem Redis)."""
+"""Queue client: ``RqQueue`` (production) and ``InlineQueue`` (tests, without Redis)."""
 
 from __future__ import annotations
 
@@ -20,16 +20,16 @@ CHAPTERS_JOB_TIMEOUT = "30m"
 
 class QueueClient(Protocol):
     def enqueue_index(self, task: IndexVideoTask) -> str:
-        """Enfileira a indexação e devolve o id do job no RQ."""
+        """Enqueue indexing and return the RQ job id."""
         ...
 
     def enqueue_chapters(self, task: ChaptersTask) -> str:
-        """Enfileira a (re)geração de capítulos na fila ``chapters`` (RF-21)."""
+        """Enqueue chapter (re)generation on the ``chapters`` queue."""
         ...
 
 
 class RqQueue:
-    """Fila ``index`` do RQ. O retry automático (só do download) fica dentro do executor."""
+    """RQ ``index`` queue. Automatic retry (download only) lives inside the executor."""
 
     def __init__(self, redis_url: str) -> None:
         self.redis_url = redis_url
@@ -43,7 +43,7 @@ class RqQueue:
     def enqueue_index(self, task: IndexVideoTask) -> str:
         from rq import Callback  # noqa: PLC0415
 
-        rq_id = f"{task.job_id}-{uuid.uuid4().hex[:6]}"  # um id por tentativa (retry reenfileira)
+        rq_id = f"{task.job_id}-{uuid.uuid4().hex[:6]}"  # one id per attempt (retry re-enqueues)
         job = self._queue("index").enqueue(
             TASK_PATH,
             task.model_dump_json(),
@@ -51,13 +51,13 @@ class RqQueue:
             job_timeout=JOB_TIMEOUT,
             result_ttl=RESULT_TTL_S,
             failure_ttl=FAILURE_TTL_S,
-            # Timeout/worker morto: o executor não registra o desfecho; o callback marca failed.
+            # Timeout/dead worker: executor never records the outcome; callback marks failed.
             on_failure=Callback(FAILURE_CALLBACK_PATH),
         )
         return str(job.id)
 
     def cancel(self, rq_job_id: str) -> bool:
-        """Remove da fila um job ainda não iniciado (RF-27). Iniciado/inexistente: False."""
+        """Remove a job that has not started yet from the queue. Started or missing: False."""
         from redis import Redis  # noqa: PLC0415
         from rq.exceptions import InvalidJobOperation, NoSuchJobError  # noqa: PLC0415
         from rq.job import Job, JobStatus  # noqa: PLC0415
@@ -88,7 +88,7 @@ class RqQueue:
 
 
 class InlineQueue:
-    """Guarda as tasks; ``run_pending`` as executa de forma síncrona com o ``runner`` dado."""
+    """Store tasks; ``run_pending`` runs them synchronously with the given ``runner``."""
 
     def __init__(
         self,

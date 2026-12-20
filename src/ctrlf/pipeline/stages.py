@@ -1,4 +1,4 @@
-"""Estágios do pipeline de indexação (PRD 5.10). Cada um lê o estado do banco e é idempotente."""
+"""Indexing pipeline stages (PRD 5.10). Each stage reads DB state and is idempotent."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ EMBED_BATCH_GPU = 32
 
 
 class Models:
-    """Acesso preguiçoso aos modelos (fakes em modo fake); descarregados por estágio."""
+    """Lazy access to models (fakes in fake mode); unloaded per stage."""
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
@@ -96,7 +96,7 @@ class StageContext:
     def video(self) -> sqlite3.Row:
         row = self.videos.get(self.video_id)
         if row is None:
-            raise AppError(ErrorCode.VIDEO_NOT_FOUND, f"Vídeo {self.video_id} não existe mais.")
+            raise AppError(ErrorCode.VIDEO_NOT_FOUND, f"Video {self.video_id} no longer exists.")
         return row
 
     def video_path(self) -> Path:
@@ -104,7 +104,7 @@ class StageContext:
         if not path or not Path(path).exists():
             raise AppError(
                 ErrorCode.STAGE_FAILED,
-                "Arquivo de vídeo ausente; o estágio de download precisa ser refeito.",
+                "Video file is missing; the download stage must be rerun.",
             )
         return Path(path)
 
@@ -144,9 +144,9 @@ def run_download(ctx: StageContext) -> None:
     src = Path(ctx.task.source_ref)
     current = ctx.video()["file_path"]
     if current and Path(current).exists() and Path(current).parent == dest_dir:
-        return  # já movido (retomada)
+        return  # already moved (resume)
     if not src.exists():
-        raise AppError(ErrorCode.STAGE_FAILED, f"Arquivo de origem ausente: {src.name}.")
+        raise AppError(ErrorCode.STAGE_FAILED, f"Source file is missing: {src.name}.")
     target = dest_dir / f"{ctx.video_id}{src.suffix.lower() or '.mp4'}"
     try:
         if src.parent == ctx.settings.incoming_dir:
@@ -154,9 +154,9 @@ def run_download(ctx: StageContext) -> None:
         else:
             shutil.copy2(src, target)
     except OSError as exc:
-        raise AppError(ErrorCode.STAGE_FAILED, f"Falha ao gravar o vídeo: {exc}") from exc
+        raise AppError(ErrorCode.STAGE_FAILED, f"Failed to write video file: {exc}") from exc
     ctx.videos.update_fields(ctx.video_id, file_path=str(target))
-    ctx.progress(1.0, "arquivo movido")
+    ctx.progress(1.0, "file moved")
 
 
 # ------------------------------------------------------------------- probe
@@ -167,11 +167,11 @@ def run_probe(ctx: StageContext) -> None:
     if info.duration_s > limit_s:
         raise AppError(
             ErrorCode.DURATION_EXCEEDED,
-            f"O vídeo tem {info.duration_s / 60:.1f} min;"
-            f" o limite é {ctx.settings.max_video_minutes} min.",
+            f"Video is {info.duration_s / 60:.1f} min;"
+            f" the limit is {ctx.settings.max_video_minutes} min.",
         )
-    if info.is_vfr and info.fps:  # R-13: seek do OpenCV só é confiável em CFR
-        ctx.progress(0.3, "normalizando VFR → CFR")
+    if info.is_vfr and info.fps:  # R-13: OpenCV seek is only reliable on CFR
+        ctx.progress(0.3, "normalizing VFR → CFR")
         normalized = path.with_name(f"{path.stem}.cfr.mp4")
         normalize_to_cfr(path, normalized, info.fps)
         final = path.with_suffix(".mp4")
@@ -194,7 +194,7 @@ def run_scenes(ctx: StageContext) -> None:
     duration = ctx.video()["duration_s"]
     spans = detect_scenes(ctx.video_path(), duration)
     ctx.media.replace_scenes(ctx.video_id, [SceneRow(s.idx, s.t_start, s.t_end) for s in spans])
-    ctx.progress(1.0, f"{len(spans)} cenas")
+    ctx.progress(1.0, f"{len(spans)} scenes")
 
 
 # ------------------------------------------------------------------ frames
@@ -204,14 +204,14 @@ def run_frames(ctx: StageContext) -> None:
     samples = ctx.rt.sampler(spans, video["duration_s"], ctx.task.options.visual_fps)
     thumbs = ctx.settings.thumbs_dir / ctx.video_id
     if thumbs.exists():
-        shutil.rmtree(thumbs)  # reexecução: recomeça limpo
+        shutil.rmtree(thumbs)  # rerun: start clean
     rows: list[FrameRow] = []
     with VideoReader(ctx.video_path()) as reader:
         for i, sample in enumerate(samples, 1):
             frame = reader.read_at(sample.t_sec)
             if frame is None:
                 log.warning(
-                    "frame ilegível em t=%.3f", sample.t_sec, extra={"video_id": ctx.video_id}
+                    "unreadable frame at t=%.3f", sample.t_sec, extra={"video_id": ctx.video_id}
                 )
                 continue
             fid = frame_id(ctx.video_id, sample.t_sec)
@@ -220,7 +220,7 @@ def run_frames(ctx: StageContext) -> None:
             rows.append(FrameRow(fid, sample.t_sec, sample.scene_idx, sample.source, rel))
             ctx.progress(i / len(samples), f"frames {i}/{len(samples)}")
     if not rows:
-        raise AppError(ErrorCode.STAGE_FAILED, "Nenhum frame pôde ser decodificado do vídeo.")
+        raise AppError(ErrorCode.STAGE_FAILED, "No frames could be decoded from the video.")
     ctx.media.replace_frames(ctx.video_id, rows)
     keyframes: dict[int, str] = {}
     for row in rows:
@@ -234,7 +234,7 @@ def run_frames(ctx: StageContext) -> None:
 def _load_rgb(path: Path) -> np.ndarray:
     img = cv2.imread(str(path))
     if img is None:
-        raise AppError(ErrorCode.STAGE_FAILED, f"Thumbnail ilegível: {path.name}.")
+        raise AppError(ErrorCode.STAGE_FAILED, f"Unreadable thumbnail: {path.name}.")
     return bgr_to_rgb(img)
 
 
@@ -253,7 +253,7 @@ def run_visual_embed(ctx: StageContext) -> None:
         keep = dedup_mask(embs, [r["source"] for r in rows], ctx.settings.frame_dedup_cos)
         slug, revision = embedder.slug, embedder.revision
     finally:
-        embedder.unload()  # gpu: o pico de VRAM é o máximo entre estágios, não a soma
+        embedder.unload()  # gpu: peak VRAM is the max across stages, not the sum
 
     kept = [(r, e) for r, e, k in zip(rows, embs, keep, strict=True) if k]
     dropped = [r for r, k in zip(rows, keep, strict=True) if not k]
@@ -279,13 +279,13 @@ def run_visual_embed(ctx: StageContext) -> None:
     )
     ctx.media.mark_frames_embedded([r["id"] for r, _ in kept])
     _index_scenes(ctx, kept, store)
-    log.info("slug=%s frames=%d descartados=%d", slug, len(kept), len(dropped))
+    log.info("slug=%s frames=%d dropped=%d", slug, len(kept), len(dropped))
 
 
 def _index_scenes(
     ctx: StageContext, kept: list[tuple[sqlite3.Row, np.ndarray]], store: ChromaStore
 ) -> None:
-    """Embedding da cena = média L2-normalizada dos frames mantidos da cena (PRD 5.8)."""
+    """Scene embedding = L2-normalized mean of the scene's kept frames (PRD 5.8)."""
     ids, embs, metas = [], [], []
     scenes = ctx.media.scenes(ctx.video_id)
     embeddings_by_scene: dict[int, list[np.ndarray]] = {}
@@ -336,12 +336,12 @@ def _write_transcript(ctx: StageContext, segments: list[Any], source: str) -> No
         ],
         source,
     )
-    ctx.progress(1.0, f"{len(segments)} segmentos ({source})")
+    ctx.progress(1.0, f"{len(segments)} segments ({source})")
 
 
 def run_transcribe(ctx: StageContext) -> None:
-    """RF-19: legenda manual do YouTube tem precedência e pula o ASR; a automática só entra
-    quando o ASR está desligado ou falha (ver docs/adr/, RF-19)."""
+    """RF-19: manual YouTube captions take precedence and skip ASR; auto captions are used
+    only when ASR is disabled or fails (see docs/adr/, RF-19)."""
     from ctrlf.pipeline.cancel import JobCancelled  # noqa: PLC0415
 
     captions = Captions()
@@ -357,7 +357,7 @@ def run_transcribe(ctx: StageContext) -> None:
         if captions.auto is not None:
             _write_transcript(ctx, captions.auto.segments, "yt_auto")
             return
-        ctx.progress(1.0, "asr desativado")
+        ctx.progress(1.0, "asr disabled")
         return
     if not ctx.video()["has_audio"] and asr.requires_audio:
         ctx.media.replace_transcript(ctx.video_id, [], "asr")
@@ -370,7 +370,7 @@ def run_transcribe(ctx: StageContext) -> None:
     except Exception:
         if captions.auto is None:
             raise
-        log.warning("ASR falhou; usando a legenda automática do YouTube", exc_info=True)
+        log.warning("ASR failed; falling back to automatic YouTube captions", exc_info=True)
         _write_transcript(ctx, captions.auto.segments, "yt_auto")
         return
     finally:
@@ -399,7 +399,7 @@ def run_speech_index(ctx: StageContext) -> None:
         ],
     )
     if not windows:
-        ctx.progress(1.0, "sem fala")
+        ctx.progress(1.0, "no speech")
         return
     embedder = ctx.rt.models.speech_embedder()
     try:
@@ -423,7 +423,7 @@ def run_speech_index(ctx: StageContext) -> None:
         ],
         [w.text for w in windows],
     )
-    ctx.progress(1.0, f"{len(windows)} janelas")
+    ctx.progress(1.0, f"{len(windows)} windows")
 
 
 # ---------------------------------------------------------------- finalize
@@ -432,14 +432,14 @@ def run_finalize(ctx: StageContext) -> None:
 
 
 def run_detect_track(ctx: StageContext) -> None:
-    """Implementado em ``ctrlf.pipeline.stage_detect`` (importação tardia: dependências pesadas)."""
+    """Implemented in ``ctrlf.pipeline.stage_detect`` (lazy import: heavy dependencies)."""
     from ctrlf.pipeline.stage_detect import run_detect_track as impl  # noqa: PLC0415
 
     impl(ctx)
 
 
 def run_chapters(ctx: StageContext) -> None:
-    """Implementado em ``ctrlf.pipeline.stage_chapters``."""
+    """Implemented in ``ctrlf.pipeline.stage_chapters``."""
     from ctrlf.pipeline.stage_chapters import run_chapters as impl  # noqa: PLC0415
 
     impl(ctx)

@@ -1,4 +1,4 @@
-"""Factory da aplicação FastAPI: ``uvicorn ctrlf.api.main:create_app --factory``."""
+"""FastAPI application factory: ``uvicorn ctrlf.api.main:create_app --factory``."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def _build_lifespan(
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         if settings.sqlite_path is None:
             raise ValueError("SQLite path must be configured")
-        open_database(settings.sqlite_path).close()  # aplica migrations pendentes
+        open_database(settings.sqlite_path).close()  # apply pending migrations
         threading.Thread(target=services.warm_up, name="warm-up", daemon=True).start()
         yield
 
@@ -54,12 +54,12 @@ def _register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def _unexpected_error_handler(request: Request, exc: Exception) -> JSONResponse:
-        """PRD 5.7: todo 5xx é ``ErrorResponse`` (ex.: Chroma fora ao montar a busca)."""
-        log.error("erro inesperado em %s %s", request.method, request.url.path, exc_info=exc)
+        """Every 5xx returns ``ErrorResponse`` (e.g., Chroma down when initializing search)."""
+        log.error("unexpected error in %s %s", request.method, request.url.path, exc_info=exc)
         error = AppError(
             ErrorCode.STAGE_FAILED,
-            f"Erro interno: {type(exc).__name__}.",
-            hint="Confira GET /health e os logs da API.",
+            f"Internal error: {type(exc).__name__}.",
+            hint="Check GET /health and the API logs.",
         )
         return JSONResponse(error.to_response().model_dump(mode="json"), status_code=500)
 
@@ -77,7 +77,7 @@ def _register_ui_routes(app: FastAPI, settings: Settings) -> None:
 
     @app.get("/ui/config.json", include_in_schema=False)
     def ui_config() -> dict[str, bool]:
-        """Opções que a UI precisa para decidir o que mostrar (ex.: caixa de URL do YouTube)."""
+        """Options the UI needs to decide what to display (e.g., YouTube URL input)."""
         return {"youtube_enabled": settings.enable_youtube_ingest}
 
     app.mount("/ui/static", StaticFiles(directory=UI_DIST, check_dir=False), name="ui-static")
@@ -92,7 +92,7 @@ def create_app(
     services = services or Services(settings)
     configure_logging()
     app = FastAPI(
-        title="Ctrl+F para Vídeos",
+        title="Ctrl+F for Videos",
         version=__version__,
         lifespan=_build_lifespan(settings, services),
     )

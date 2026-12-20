@@ -1,9 +1,10 @@
-"""Legendas do YouTube baixadas pelo yt-dlp → segmentos de transcrição (RF-19).
+"""YouTube captions downloaded by yt-dlp → transcript segments (RF-19).
 
-O yt-dlp grava manuais e automáticas com o mesmo nome (``{video_id}.{lang}.vtt``) e, quando
-existem as duas para um idioma, baixa só a manual. Por isso o tipo é inferido do conteúdo: as
-automáticas trazem marcações por palavra (``<00:00:01.000>``) e repetem a linha anterior
-(roll-up); as manuais não. Preferência: manual > automática; dentro do tipo, pt > en.
+yt-dlp writes manual and automatic captions with the same naming scheme (``{video_id}.{lang}.vtt``)
+and, when both exist for a language, downloads only the manual track. The source is therefore
+inferred from content: automatic captions carry per-word timing tags (``<00:00:01.000>``) and
+repeat the previous line (roll-up); manual captions do not. Priority: manual > auto; within each
+type, pt > en.
 """
 
 from __future__ import annotations
@@ -21,13 +22,13 @@ log = logging.getLogger(__name__)
 
 CaptionSource = Literal["yt_manual", "yt_auto"]
 LANG_PRIORITY = ("pt", "en")
-ROLLUP_MIN_RATIO = 0.5  # ≥ 50% dos cues repetindo o anterior ⇒ roll-up (automática)
+ROLLUP_MIN_RATIO = 0.5  # ≥ 50% of cues repeating the previous one ⇒ roll-up (auto)
 
 
 @dataclass(frozen=True)
 class SubtitleTrack:
     path: Path
-    lang: str  # código do arquivo (ex.: "pt-BR", "en-orig")
+    lang: str  # filename language code (e.g., "pt-BR", "en-orig")
     source: CaptionSource
     segments: list[TranscriptSegment] = field(default_factory=list)
 
@@ -47,7 +48,7 @@ def base_lang(code: str) -> str:
 
 
 def lang_of(path: Path, video_id: str) -> str:
-    """``{video_id}.{lang}.vtt`` → ``lang`` (vazio se o nome não segue o padrão do yt-dlp)."""
+    """``{video_id}.{lang}.vtt`` → ``lang`` (empty if filename does not match yt-dlp pattern)."""
     name = path.name
     prefix, suffix = f"{video_id}.", ".vtt"
     if not (name.startswith(prefix) and name.lower().endswith(suffix)):
@@ -71,14 +72,14 @@ def to_segments(raw: str, lang: str) -> list[TranscriptSegment]:
 
 
 def load_track(path: Path, video_id: str) -> SubtitleTrack | None:
-    """Lê e classifica um ``.vtt``; ``None`` se o idioma não é pt/en ou não há texto."""
+    """Read and classify a ``.vtt`` file; ``None`` if lang is not pt/en or there is no text."""
     lang = lang_of(path, video_id)
     if base_lang(lang) not in LANG_PRIORITY:
         return None
     try:
         raw = path.read_text(encoding="utf-8", errors="replace")
     except OSError as exc:
-        log.warning("legenda ilegível %s: %s", path.name, exc)
+        log.warning("unreadable subtitle %s: %s", path.name, exc)
         return None
     segments = to_segments(raw, base_lang(lang))
     if not segments:
@@ -87,12 +88,12 @@ def load_track(path: Path, video_id: str) -> SubtitleTrack | None:
 
 
 def _rank(track: SubtitleTrack) -> tuple[int, int, str]:
-    # pt antes de en; "pt" antes de "pt-BR"/"en-orig"; desempate estável pelo código
+    # pt before en; "pt" before "pt-BR"/"en-orig"; stable tie-break by code
     return LANG_PRIORITY.index(track.base_lang), len(track.lang), track.lang
 
 
 def pick_best(tracks: Iterable[SubtitleTrack]) -> Captions:
-    """Melhor legenda manual e melhor automática (cada uma pode faltar)."""
+    """Best manual caption track and best automatic one (either may be missing)."""
     by_source: dict[str, list[SubtitleTrack]] = {"yt_manual": [], "yt_auto": []}
     for track in tracks:
         by_source[track.source].append(track)
@@ -105,7 +106,7 @@ def load_captions(paths: Sequence[Path], video_id: str) -> Captions:
     tracks = [t for t in (load_track(p, video_id) for p in paths) if t is not None]
     captions = pick_best(tracks)
     log.info(
-        "legendas do YouTube: manual=%s auto=%s",
+        "YouTube captions: manual=%s auto=%s",
         captions.manual.lang if captions.manual else None,
         captions.auto.lang if captions.auto else None,
         extra={"video_id": video_id},

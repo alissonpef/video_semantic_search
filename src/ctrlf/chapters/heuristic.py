@@ -1,4 +1,4 @@
-"""Rótulos sem LLM (PRD 5.12, item 5): TF-IDF com stopwords PT/EN e primeiras frases."""
+"""LLM-free labels (PRD 5.12, item 5): TF-IDF with PT/EN stopwords and leading sentences."""
 
 from __future__ import annotations
 
@@ -344,7 +344,7 @@ def tokenize(text: str) -> list[str]:
 
 
 def tfidf_top_terms(docs: Sequence[str], k: int) -> list[list[str]]:
-    """Top-``k`` termos por documento (tf normalizado x idf suavizado); desempate alfabético."""
+    """Top-``k`` terms per document (normalized tf x smoothed idf); alphabetical tie-break."""
     tokens = [tokenize(d) for d in docs]
     df = Counter(term for toks in tokens for term in set(toks))
     n = len(docs)
@@ -360,7 +360,7 @@ def tfidf_top_terms(docs: Sequence[str], k: int) -> list[list[str]]:
 
 
 def truncate(text: str, limit: int) -> str:
-    """Corta em fronteira de palavra e acrescenta "…" quando passa de ``limit``."""
+    """Truncate on a word boundary and append "…" when exceeding ``limit``."""
     text = " ".join(text.split())
     if len(text) <= limit:
         return text
@@ -385,7 +385,7 @@ def heuristic_title(terms: Sequence[str], classes: Sequence[str], idx: int) -> s
 def heuristic_labels(
     transcripts: Sequence[str], classes: Sequence[Sequence[str]]
 ) -> list[HeuristicLabel]:
-    """Um rótulo por capítulo: título = top-3 TF-IDF (ou "Cena: " + top-2 classes)."""
+    """One label per chapter: title = top-3 TF-IDF (or "Cena: " + top-2 classes)."""
     terms = tfidf_top_terms(transcripts, N_KEYWORDS)
     labels = []
     for i, (text, top) in enumerate(zip(transcripts, terms, strict=True)):

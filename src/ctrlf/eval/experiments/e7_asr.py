@@ -1,8 +1,8 @@
-"""E7 (PRD 6.3): WER e tempo do ASR em 5 min de PT-BR com transcrição manual.
+"""E7 (PRD 6.3): ASR WER and runtime on 5 min of PT-BR audio with manual transcript.
 
-Variantes: whisper ``small`` int8 (CPU), ``turbo`` int8_float16 (GPU, pulada sem CUDA) e, se
-houver, legendas manuais do YouTube (arquivo ``.vtt``) como "hipótese" de referência de custo
-zero. WER = ``jiwer.wer`` sobre texto normalizado (minúsculas, sem pontuação).
+Variants: whisper ``small`` int8 (CPU), ``turbo`` int8_float16 (GPU, skipped without CUDA) and,
+if available, manual YouTube captions (``.vtt`` file) as a zero-cost reference hypothesis.
+WER = ``jiwer.wer`` over normalized text (lowercase, no punctuation).
 """
 
 from __future__ import annotations
@@ -26,8 +26,8 @@ from ctrlf.eval.metrics import normalize_transcript, word_error_rate
 log = logging.getLogger(__name__)
 
 E7_COMMAND = (
-    "uv run ctrlf eval experiment e7 --audio data/raw/<trecho_5min_ptbr>.mp4 "
-    "--ref data/eval/asr_ref_ptbr.txt [--vtt data/raw/<legenda_manual>.pt.vtt] --mlflow"
+    "uv run ctrlf eval experiment e7 --audio data/raw/<5min_ptbr_clip>.mp4 "
+    "--ref data/eval/asr_ref_ptbr.txt [--vtt data/raw/<manual_captions>.pt.vtt] --mlflow"
 )
 
 
@@ -49,7 +49,7 @@ _TAG = re.compile(r"<[^>]+>")
 
 
 def vtt_text(text: str) -> str:
-    """Texto corrido de um WebVTT: sem cabeçalho, tempos, tags e linhas repetidas consecutivas."""
+    """Plain text from WebVTT: strips header, timestamps, tags, and consecutive duplicate lines."""
     lines: list[str] = []
     in_header = True
     for raw in text.splitlines():
@@ -84,7 +84,7 @@ def whisper_factory(variant: WhisperVariant) -> ASR:
 
 
 def media_duration(path: Path) -> float:
-    """Duração pelo ``format`` do ffprobe (aceita áudio puro, ao contrário de ``ingest.probe``)."""
+    """Duration from ffprobe ``format`` (supports audio-only files, unlike ``ingest.probe``)."""
 
     ffprobe = shutil.which("ffprobe") or "ffprobe"
     out = subprocess.run(  # noqa: S603
@@ -108,15 +108,15 @@ def run_e7(  # noqa: PLR0913
     duration: Callable[[Path], float] = media_duration,
 ) -> ExperimentResult:
     if not audio.exists():
-        raise ExperimentUnavailable(f"áudio/vídeo ausente: {audio}", E7_COMMAND)
+        raise ExperimentUnavailable(f"missing audio/video file: {audio}", E7_COMMAND)
     if not normalize_transcript(reference):
-        raise ExperimentUnavailable("transcrição manual de referência vazia", E7_COMMAND)
+        raise ExperimentUnavailable("manual reference transcript is empty", E7_COMMAND)
     dur = duration(audio)
     metrics: dict[str, Any] = {}
     skipped: dict[str, str] = {}
     for variant in variants:
         if variant.device.startswith("cuda") and not has_cuda():
-            skipped[variant.name] = "sem GPU CUDA (PENDENTE usuário: rodar numa máquina com GPU)"
+            skipped[variant.name] = "no CUDA GPU (PENDING user: run on a machine with a GPU)"
             continue
         asr = factory(variant)
         t0 = time.perf_counter()
@@ -131,11 +131,11 @@ def run_e7(  # noqa: PLR0913
         }
     if vtt is not None:
         if not vtt.exists():
-            raise ExperimentUnavailable(f"legenda ausente: {vtt}", E7_COMMAND)
+            raise ExperimentUnavailable(f"missing captions file: {vtt}", E7_COMMAND)
         hyp = vtt_text(vtt.read_text(encoding="utf-8-sig"))
         metrics["youtube-manual"] = {"wer": round(word_error_rate(reference, hyp), 4)}
     if not metrics:
-        raise ExperimentUnavailable("nenhuma variante pôde rodar: " + "; ".join(skipped.values()))
+        raise ExperimentUnavailable("no variant could run: " + "; ".join(skipped.values()))
     return ExperimentResult(
         name="e7",
         params={

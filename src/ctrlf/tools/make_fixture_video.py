@@ -1,6 +1,6 @@
-"""Gera ``sample_3scenes.mp4`` (seção 6.8): 12 s, 10 fps, 320x240, sem áudio.
+"""Generate ``sample_3scenes.mp4`` (section 6.8): 12 s, 10 fps, 320x240, silent.
 
-0-4 s fundo vermelho + círculo branco; 4-8 s azul + quadrado; 8-12 s verde + triângulo.
+0-4 s red background + white circle; 4-8 s blue + square; 8-12 s green + triangle.
 """
 
 from __future__ import annotations
@@ -17,11 +17,11 @@ from ctrlf.cli_output import write_message
 
 WIDTH, HEIGHT, FPS = 320, 240, 10
 SCENE_SECONDS = 4
-# Cores em BGR para o OpenCV
+# BGR colors for OpenCV
 SCENES = (
-    ((0, 0, 220), "circle"),  # vermelho
-    ((220, 0, 0), "square"),  # azul
-    ((0, 180, 0), "triangle"),  # verde
+    ((0, 0, 220), "circle"),  # red
+    ((220, 0, 0), "square"),  # blue
+    ((0, 180, 0), "triangle"),  # green
 )
 WHITE = (255, 255, 255)
 
@@ -40,7 +40,7 @@ def render_frame(background: tuple[int, int, int], shape: str) -> np.ndarray:
 
 
 def to_h264(path: Path) -> bool:
-    """Regrava em H.264/yuv420p (tocável em navegadores). OpenCV só escreve MPEG-4 parte 2."""
+    """Re-encode as H.264/yuv420p (browser-playable). OpenCV only writes MPEG-4 Part 2."""
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
         return False
@@ -74,7 +74,7 @@ def make_fixture(out: Path) -> Path:
     out.parent.mkdir(parents=True, exist_ok=True)
     writer = cv2.VideoWriter(str(out), cv2.VideoWriter.fourcc(*"mp4v"), FPS, (WIDTH, HEIGHT))
     if not writer.isOpened():
-        raise RuntimeError(f"OpenCV não conseguiu abrir o gravador de vídeo para {out}")
+        raise RuntimeError(f"OpenCV could not open video writer for {out}")
     try:
         for background, shape in SCENES:
             frame = render_frame(background, shape)
@@ -82,7 +82,7 @@ def make_fixture(out: Path) -> Path:
                 writer.write(frame)
     finally:
         writer.release()
-    to_h264(out)  # best-effort: sem ffmpeg a fixture continua válida para os testes
+    to_h264(out)  # best-effort: without ffmpeg the fixture remains valid for tests
     return out
 
 
@@ -91,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=Path("tests/fixtures/sample_3scenes.mp4"))
     args = parser.parse_args(argv)
     path = make_fixture(args.out)
-    write_message(f"fixture gerada: {path} ({path.stat().st_size / 1024:.0f} KB)")
+    write_message(f"generated fixture: {path} ({path.stat().st_size / 1024:.0f} KB)")
     return 0
 
 

@@ -30,8 +30,8 @@ def _job_or_404(conn: sqlite3.Connection, job_id: str) -> JobProgress:
     if job is None:
         raise AppError(
             ErrorCode.JOB_NOT_FOUND,
-            f"Job {job_id} não encontrado.",
-            hint="O job_id vem da resposta de POST /videos/upload.",
+            f"Job {job_id} not found.",
+            hint="The job_id is returned by POST /videos/upload.",
         )
     return job
 
@@ -61,9 +61,9 @@ def job_events(
     )
 
 
-# Retry e cancelamento (RF-26/27)
+# --- Retry and cancellation ---
 def _conflict(message: str, hint: str) -> AppError:
-    # O enum ErrorCode do PRD não tem código de conflito de job; segue o padrão do D-ADR-07.6.
+    # ErrorCode has no dedicated job-conflict code; reuse STAGE_FAILED with HTTP 409.
     return AppError(ErrorCode.STAGE_FAILED, message, hint=hint, status_code=409)
 
 
@@ -71,33 +71,33 @@ def _conflict(message: str, hint: str) -> AppError:
 def retry_job(
     job_id: str, conn: DbDep, services: Annotated[Services, Depends(get_services)]
 ) -> JobProgress:
-    """Reenfileira o job com ``resume=true``; estágios em ``stages_done`` não rodam de novo."""
+    """Re-enqueue the job with ``resume=true``; stages in ``stages_done`` are skipped."""
     job = _job_or_404(conn, job_id)
     if job.status is not JobStatus.FAILED or job.kind != "index_video":
         raise _conflict(
-            f"Só jobs de indexação com status failed podem ser retentados"
+            f"Only failed indexing jobs can be retried"
             f" (job {job_id}: {job.kind}, {job.status.value}).",
-            hint="Veja GET /jobs/{id}; capítulos: POST /videos/{id}/chapters:regenerate.",
+            hint="Check GET /jobs/{id}; chapters: POST /videos/{id}/chapters:regenerate.",
         )
     jobs, control = JobRepo(conn), JobControl(conn)
     old_payload = jobs.payload(job_id)
     task = IndexVideoTask.model_validate_json(old_payload).model_copy(update={"resume": True})
     if not control.requeue_failed(job_id, task.model_dump_json()):
-        raise _conflict(f"O job {job_id} mudou de estado.", hint="Consulte GET /jobs/{id}.")
+        raise _conflict(f"Job {job_id} changed state.", hint="Check GET /jobs/{id}.")
     try:
-        rq_id = services.queue.enqueue_index(task)  # novo id no RQ a cada tentativa
+        rq_id = services.queue.enqueue_index(task)  # new RQ id per attempt
     except Exception as exc:
-        log.exception("falha ao reenfileirar %s", job_id)
+        log.exception("failed to re-enqueue %s", job_id)
         control.restore_failed(job_id, job.error, old_payload)
         raise AppError(
             ErrorCode.STAGE_FAILED,
-            "A fila de indexação está indisponível.",
-            hint="Verifique se o Redis está no ar (GET /health) e tente novamente.",
+            "The indexing queue is unavailable.",
+            hint="Check that Redis is running (GET /health) and try again.",
             status_code=503,
         ) from exc
     jobs.set_rq_id(job_id, rq_id)
     VideoRepo(conn).set_status(job.video_id, VideoStatus.INDEXING)
-    log.info("job reenfileirado (retry)", extra={"job_id": job_id, "video_id": job.video_id})
+    log.info("job re-enqueued (retry)", extra={"job_id": job_id, "video_id": job.video_id})
     return _job_or_404(conn, job_id)
 
 
@@ -107,18 +107,18 @@ def _dequeue(services: Services, rq_job_id: str | None) -> None:
         return
     try:
         cancel(rq_job_id)
-    except Exception as exc:  # noqa: BLE001 - fila pode estar fora durante cancelamento
-        log.warning("falha ao remover %s da fila: %s", rq_job_id, exc)
+    except Exception as exc:  # noqa: BLE001 - queue may be down during cancellation
+        log.warning("failed to remove %s from queue: %s", rq_job_id, exc)
 
 
 def _cancel_queued(services: Services, conn: sqlite3.Connection, job: JobProgress) -> None:
-    """Job ainda na fila: nenhum worker vai rodá-lo; a API encerra tudo e publica ``done``."""
+    """Job still queued: no worker will run it; the API finishes it and publishes ``done``."""
     _dequeue(services, JobRepo(conn).get_row(job.job_id)["rq_job_id"])  # type: ignore[index]
-    if job.kind == "index_video":  # um retry na fila tem dados da tentativa anterior
+    if job.kind == "index_video":  # a queued retry may have data from a previous attempt
         try:
             store = services.store
-        except Exception as exc:  # noqa: BLE001 - Chroma fora não impede cancelar job
-            log.warning("chroma indisponível ao cancelar %s: %s", job.job_id, exc)
+        except Exception as exc:  # noqa: BLE001 - Chroma outage must not block cancellation
+            log.warning("chroma unavailable while cancelling %s: %s", job.job_id, exc)
             store = None
         discard_derived(
             services.settings, _NullStore() if store is None else store, conn, job.video_id
@@ -130,8 +130,8 @@ def _cancel_queued(services: Services, conn: sqlite3.Connection, job: JobProgres
             "done",
             {"job_id": job.job_id, "status": JobStatus.CANCELLED.value, "progress": job.progress},
         )
-    except Exception as exc:  # noqa: BLE001 - falha no bus não desfaz o cancelamento
-        log.warning("falha ao publicar cancelamento de %s: %s", job.job_id, exc)
+    except Exception as exc:  # noqa: BLE001 - bus failure does not undo cancellation
+        log.warning("failed to publish cancellation for %s: %s", job.job_id, exc)
 
 
 class _NullStore:
@@ -143,11 +143,11 @@ class _NullStore:
 def cancel_job(
     job_id: str, conn: DbDep, services: Annotated[Services, Depends(get_services)]
 ) -> JobProgress:
-    """Cancela o job (RF-27). Terminal ou não cancelável: 202 com o estado atual, sem mudança.
+    """Cancel a job. Terminal or non-cancellable: 202 with current state unchanged.
 
-    ``queued``: sai da fila e termina aqui. ``running`` (indexação): o status vira ``cancelled``
-    e o worker, que confere esse status entre estágios e em ``ctx.progress``, para, descarta o
-    que gravou e publica ``done``. O vídeo fica ``failed`` (D-ADR-15).
+    ``queued``: removed from queue and finalized here. ``running`` (indexing): status becomes
+    ``cancelled`` and the worker, checking between stages and inside ``ctx.progress``, stops,
+    discards derived outputs, and publishes ``done``. The video becomes ``failed``.
     """
     job = _job_or_404(conn, job_id)
     control = JobControl(conn)
@@ -161,5 +161,5 @@ def cancel_job(
         VideoRepo(conn).set_status(job.video_id, VideoStatus.FAILED)
     else:
         return job
-    log.info("job cancelado", extra={"job_id": job_id, "video_id": job.video_id})
+    log.info("job cancelled", extra={"job_id": job_id, "video_id": job.video_id})
     return _job_or_404(conn, job_id)

@@ -66,7 +66,7 @@ def test_cancel_running_job_stops_between_stages_and_cleans_up(
     def publish(jid: str, event: str, data: dict[str, Any]) -> None:
         original(jid, event, data)
         # Cancela quando o estágio frames termina (as miniaturas já existem no disco).
-        if event == "progress" and data["message"] == "frames concluído" and not answers:
+        if event == "progress" and data["message"] == "frames completed" and not answers:
             answers.append(env.client.post(f"/jobs/{job_id}:cancel"))
 
     monkeypatch.setattr(bus, "publish", publish)

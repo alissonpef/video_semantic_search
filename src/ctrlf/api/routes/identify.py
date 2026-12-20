@@ -1,4 +1,4 @@
-"""Identificação de objeto (PRD 5.7/5.13): ``POST /identify``, feedback 👍/👎 e recortes."""
+"""Object identification: ``POST /identify``, thumbs up/down feedback, and crops."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ ServicesDep = Annotated[Services, Depends(get_services)]
 
 
 def identify_service(services: Services) -> IdentifyService:
-    """Criado uma vez por processo; o detector é compartilhado pelo nome ``"detector"``."""
+    """Created once per process; the detector is shared under the name ``"detector"``."""
 
     def build() -> IdentifyService:
         settings = services.settings
@@ -52,8 +52,8 @@ def identify_service(services: Services) -> IdentifyService:
 def _not_found() -> AppError:
     return AppError(
         ErrorCode.VIDEO_NOT_FOUND,
-        "Identificação não encontrada.",
-        hint="Use o id devolvido por POST /identify.",
+        "Identification not found.",
+        hint="Use the id returned by POST /identify.",
     )
 
 
@@ -66,7 +66,7 @@ def identify(req: IdentifyRequest, conn: DbDep, services: ServicesDep) -> Identi
 def identify_feedback(
     ident_id: str, body: IdentifyFeedback, conn: DbDep
 ) -> IdentifyFeedbackResponse:
-    """Rota aditiva (D-ADR): grava 👍 (``correct``) / 👎 (``wrong``) em ``user_feedback``."""
+    """Additive route: stores thumbs up (``correct``) / down (``wrong``) in ``user_feedback``."""
     if not IdentificationRepo(conn).set_feedback(ident_id, body.feedback):
         raise _not_found()
     return IdentifyFeedbackResponse(id=ident_id, user_feedback=body.feedback)
@@ -74,7 +74,7 @@ def identify_feedback(
 
 @router.get("/crops/{name}")
 def get_crop(name: str, conn: DbDep, settings: SettingsDep) -> FileResponse:
-    """Recorte JPEG de uma identificação (``crop_url``). O caminho vem sempre do banco."""
+    """JPEG crop for an identification (``crop_url``). Path always comes from the DB."""
     match = _CROP_NAME.match(name)
     row = IdentificationRepo(conn).get(match["id"]) if match else None
     path = crop_path(settings, row["video_id"], row["id"]) if row else None

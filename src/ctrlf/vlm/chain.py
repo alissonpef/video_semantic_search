@@ -1,12 +1,12 @@
-"""Cadeia de provedores VLM (PRD 5.14): ``VLM_PROVIDER_CHAIN``, ex. ``ollama,gemini,none``.
+"""VLM provider chain (PRD 5.14): ``VLM_PROVIDER_CHAIN``, e.g. ``ollama,gemini,none``.
 
-Regras:
-- ``none`` encerra a cadeia (sem VLM);
-- provedores em nuvem (``is_cloud``) só são elegíveis com ``GEMINI_API_KEY`` **e**
-  ``cloud_allowed=True`` (opt-in do vídeo); senão são pulados sem nenhuma chamada;
-- com o limite diário local esgotado, o provedor é pulado sem chamada
-  (warning ``"gemini: cota diária local esgotada"``);
-- ``VLMError`` → warning e próximo provedor; nenhum funcionou → ``VLMUnavailable``.
+Rules:
+- ``none`` ends the chain (no VLM);
+- cloud providers (``is_cloud``) are eligible only with ``GEMINI_API_KEY`` **and**
+  ``cloud_allowed=True`` (per-video opt-in); otherwise skipped with no call;
+- when the local daily limit is exhausted, the provider is skipped with no call
+  (warning ``"gemini: local daily quota exhausted"``);
+- ``VLMError`` -> warning and next provider; none succeeded -> ``VLMUnavailable``.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ class ChainResult:
 
 
 class ChainUnavailable(VLMUnavailable):
-    """Nenhum provedor respondeu; ``warnings`` explica por quê (um item por provedor)."""
+    """No provider responded; ``warnings`` explains why (one entry per provider)."""
 
     def __init__(self, message: str, warnings: list[str]) -> None:
         super().__init__(message)
@@ -69,7 +69,7 @@ class VLMChain:
         return self.settings.vlm_chain
 
     def provider(self, name: str) -> VLMProvider | None:
-        """Provedor pelo nome; fábricas (callables sem ``generate_json``) são criadas uma vez."""
+        """Provider by name; factories (callables without ``generate_json``) are built once."""
         entry = self._providers.get(name)
         if entry is not None and not hasattr(entry, "generate_json"):
             entry = entry()
@@ -82,9 +82,9 @@ class VLMChain:
         if not (provider.is_cloud or name == "gemini"):
             return None
         if not self.settings.gemini_api_key:
-            return (f"{name}: GEMINI_API_KEY ausente; provedor em nuvem desativado", "skipped")
+            return (f"{name}: GEMINI_API_KEY missing; cloud provider disabled", "skipped")
         if not cloud_allowed:
-            return (f"{name}: vídeo sem opt-in de nuvem (cloud_vlm_allowed=false)", "skipped")
+            return (f"{name}: video has no cloud opt-in (cloud_vlm_allowed=false)", "skipped")
         model = str(getattr(provider, "model", name))
         if self.limiter is not None and self.limiter.day_exhausted(name, model):
             return (daily_quota_warning(name), "rate_limited")
@@ -103,13 +103,13 @@ class VLMChain:
         try:
             data = provider.generate_json(prompt, schema, images, timeout_s=remaining)
         except VLMRateLimited as exc:
-            log.warning("vlm %s limitado: %s", name, exc)
-            warnings.append(str(exc) or f"{name}: limitado")
+            log.warning("vlm %s rate-limited: %s", name, exc)
+            warnings.append(str(exc) or f"{name}: rate-limited")
             self._record(name, "rate_limited")
             return None
         except VLMError as exc:
-            log.warning("vlm %s falhou: %s", name, exc)
-            warnings.append(str(exc) or f"{name}: falhou")
+            log.warning("vlm %s failed: %s", name, exc)
+            warnings.append(str(exc) or f"{name}: failed")
             self._record(name, "error")
             return None
         self._record(name, "ok")
@@ -127,8 +127,8 @@ class VLMChain:
         providers: Sequence[str] | None = None,
         timeout_s: float = DEFAULT_TIMEOUT_S,
     ) -> ChainResult:
-        """Primeira resposta válida da cadeia. ``providers`` substitui ``Settings.vlm_chain``;
-        ``timeout_s`` é o orçamento total (cada provedor recebe o tempo que resta)."""
+        """First valid response in the chain. ``providers`` overrides ``Settings.vlm_chain``;
+        ``timeout_s`` is the total budget (each provider gets the remaining time)."""
         warnings: list[str] = []
         deadline = self.clock() + timeout_s
         for name in providers if providers is not None else self.order:
@@ -136,12 +136,12 @@ class VLMChain:
                 break
             remaining = deadline - self.clock()
             if remaining <= 0:
-                warnings.append(f"{name}: tempo esgotado ({timeout_s:g} s) antes da chamada")
+                warnings.append(f"{name}: timed out ({timeout_s:g} s) before calling")
                 self._record(name, "error")
                 break
             provider = self.provider(name)
             if provider is None:
-                warnings.append(f"{name}: provedor desconhecido")
+                warnings.append(f"{name}: unknown provider")
                 self._record(name, "error")
                 continue
             skip = self._skip_reason(name, provider, cloud_allowed)
@@ -154,4 +154,4 @@ class VLMChain:
             result = self._try_provider(name, provider, prompt, schema, images, remaining, warnings)
             if result is not None:
                 return result
-        raise ChainUnavailable("; ".join(warnings) or "nenhum provedor VLM disponível", warnings)
+        raise ChainUnavailable("; ".join(warnings) or "no VLM provider available", warnings)

@@ -1,7 +1,7 @@
-"""Server-Sent Events do progresso de um job (PRD 5.7).
+"""Server-Sent Events for job progress.
 
-Ordem importa: assina o barramento *antes* de ler o estado inicial, assim nenhuma transição
-se perde entre as duas operações; o polling do SQLite cobre Redis indisponível.
+Order matters: subscribe to the bus *before* reading the initial state so no transition is
+missed between the two operations; SQLite polling covers unavailable Redis.
 """
 
 from __future__ import annotations
@@ -24,13 +24,13 @@ POLL_S = 1.0
 
 
 def format_event(event: str, data: dict[str, Any]) -> str:
-    """Bloco SSE no formato exato do contrato: JSON compacto numa única linha ``data:``."""
+    """SSE block in the exact contract format: compact JSON on a single ``data:`` line."""
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     return f"event: {event}\ndata: {payload}\n\n"
 
 
 def _snapshot(job: JobProgress) -> tuple[str, dict[str, Any]]:
-    """Estado do SQLite no formato dos eventos (``done`` se terminal)."""
+    """SQLite state formatted as an event payload (``done`` when terminal)."""
     if job.status in TERMINAL_STATUSES:
         return "done", {"job_id": job.job_id, "status": job.status.value, "progress": job.progress}
     return "progress", {
@@ -48,15 +48,15 @@ def _subscribe(bus: EventBus | None, job_id: str) -> Subscription | None:
         return None
     try:
         return bus.subscribe(job_id)
-    except Exception as exc:  # noqa: BLE001 - fallback para polling do SQLite
-        log.warning("barramento indisponível, usando polling: %s", exc)
+    except Exception as exc:  # noqa: BLE001 - fall back to SQLite polling
+        log.warning("event bus unavailable, falling back to polling: %s", exc)
         return None
 
 
 def _poll_snapshot(
     repo: JobRepo, job_id: str, last_sent: tuple[Any, ...]
 ) -> tuple[str | None, tuple[Any, ...], bool]:
-    """Lê o estado no SQLite; devolve ``(sse_chunk, last_sent, finished)``."""
+    """Read state from SQLite; returns ``(sse_chunk, last_sent, finished)``."""
     job = repo.get(job_id)
     if job is None:
         return None, last_sent, True
@@ -89,7 +89,7 @@ def _stream_loop(  # noqa: PLR0913
                 return
             last_beat = clock()
             continue
-        # Silêncio: confere o SQLite (cobre eventos perdidos e Redis ausente).
+        # Quiet period: check SQLite (covers missed events and unavailable Redis).
         chunk, last_sent, done = _poll_snapshot(repo, job_id, last_sent)
         if chunk is not None:
             yield chunk
@@ -110,7 +110,7 @@ def event_stream(  # noqa: PLR0913
     poll_s: float = POLL_S,
     clock: Callable[[], float] = time.monotonic,
 ) -> Iterator[str]:
-    """Gera o texto SSE. Encerra depois de ``done``. O job deve existir (a rota já checou)."""
+    """Yield SSE text. Ends after ``done``. The job must exist (already checked by the route)."""
     sub = _subscribe(bus, job_id)
     conn = open_conn()
     try:
@@ -140,7 +140,7 @@ def _next_message(sub: Subscription | None, poll_s: float) -> tuple[str, dict[st
         return None
     try:
         return sub.get(timeout=poll_s)
-    except Exception as exc:  # noqa: BLE001 - fallback para polling do SQLite
-        log.warning("assinatura falhou, usando polling: %s", exc)
+    except Exception as exc:  # noqa: BLE001 - fall back to SQLite polling
+        log.warning("subscription failed, falling back to polling: %s", exc)
         time.sleep(poll_s)
         return None

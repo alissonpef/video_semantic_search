@@ -1,4 +1,4 @@
-"""Embedders determinísticos para testes/CI (PRD 6.8). Sem rede, sem GPU, sem modelos."""
+"""Deterministic embedders for tests/CI (PRD 6.8). No network, no GPU, no models."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def _strip_accents(text: str) -> str:
 
 
 class FakeImageEmbedder:
-    """Dims 0-2 = cor média RGB do frame; resto zero; L2-normalizado."""
+    """Dims 0-2 = mean RGB color of the frame; remainder zero; L2-normalized."""
 
     slug = "fake-rgb768"
     revision = "fake"
@@ -45,7 +45,7 @@ class FakeImageEmbedder:
 
 
 class FakeTextEmbedder:
-    """Palavras de cor apontam para a mesma direção RGB dos frames; sem cor → vetor neutro."""
+    """Color words point in the same RGB direction as frames; no color → neutral vector."""
 
     slug = "fake-rgb768"
     dim = VISUAL_DIM
@@ -58,12 +58,12 @@ class FakeTextEmbedder:
                 if token in COLOR_DIRECTIONS:
                     out[i, :3] += COLOR_DIRECTIONS[token]
             if not out[i].any():
-                out[i, -1] = 1.0  # ortogonal a todos os frames
+                out[i, -1] = 1.0  # orthogonal to all frames
         return l2_normalize(out)
 
 
 class FakeSpeechEmbedder:
-    """Saco de palavras com hash (384-d): textos com palavras em comum ficam próximos."""
+    """Hashed bag-of-words (384-d): texts sharing words stay close."""
 
     slug = "fake-bow384"
     revision = "fake"

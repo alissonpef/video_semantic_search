@@ -1,4 +1,4 @@
-"""Capítulos (PRD 5.6 / 5.12)."""
+"""Chapter schemas."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ class ChaptersResponse(StrictModel):
 
 
 class RegenerateChaptersRequest(StrictModel):
-    """Corpo opcional de ``POST /videos/{id}/chapters:regenerate`` (PRD 5.7)."""
+    """Optional body for ``POST /videos/{id}/chapters:regenerate``."""
 
     provider_chain: list[ProviderName] | None = Field(default=None, min_length=1)
 

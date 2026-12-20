@@ -1,4 +1,4 @@
-"""``GET /metrics``: texto Prometheus (PRD 5.7)."""
+"""``GET /metrics``: Prometheus text exposition."""
 
 from __future__ import annotations
 

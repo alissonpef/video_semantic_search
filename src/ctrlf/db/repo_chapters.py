@@ -1,4 +1,4 @@
-"""Repositório dos capítulos (tabela ``chapters``) e leitura das classes de ``tracks``."""
+"""Chapters repository (``chapters`` table) and class queries from ``tracks``."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ class ChapterRepo:
         self.conn = conn
 
     def replace(self, video_id: str, chapters: Sequence[Chapter]) -> None:
-        """Substitui todos os capítulos do vídeo numa transação (regeneração idempotente)."""
+        """Replace all chapters for the video in a transaction (idempotent regeneration)."""
         with self.conn:
             self.conn.execute("DELETE FROM chapters WHERE video_id=?", (video_id,))
             self.conn.executemany(
@@ -56,7 +56,7 @@ class ChapterRepo:
     def top_classes(
         self, video_id: str, t_start: float, t_end: float, k: int = 3
     ) -> builtin_list[str]:
-        """Classes dos tracks que intersectam o intervalo, por tempo total de sobreposição."""
+        """Track classes intersecting the interval, ordered by total overlap duration."""
         rows = self.conn.execute(
             "SELECT cls, SUM(MIN(t_end, :b) - MAX(t_start, :a)) AS overlap, COUNT(*) AS n"
             " FROM tracks WHERE video_id=:v AND t_end >= :a AND t_start <= :b"

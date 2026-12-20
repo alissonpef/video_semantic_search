@@ -1,4 +1,4 @@
-"""Conexão SQLite (WAL) e runner de migrations idempotente."""
+"""SQLite connection (WAL) and idempotent migration runner."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ from pathlib import Path
 
 MIGRATIONS_DIR = Path(__file__).parent / "migrations"
 _MIGRATION_NAME = re.compile(r"^(?P<version>\d{4})_.+\.sql$")
-BUSY_TIMEOUT_MS = 5000  # R-12: api e worker compartilham o arquivo
+BUSY_TIMEOUT_MS = 5000  # API and worker share the database file
 
 
 def connect(path: str | Path, *, check_same_thread: bool = False) -> sqlite3.Connection:
-    """Abre uma conexão com os PRAGMAs do projeto (WAL, FK, busy_timeout)."""
+    """Open a connection with project PRAGMAs (WAL, FK, busy_timeout)."""
     if str(path) != ":memory:":
         Path(path).parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(
@@ -44,7 +44,7 @@ def applied_versions(conn: sqlite3.Connection) -> set[int]:
 
 
 def migrate(conn: sqlite3.Connection, directory: Path = MIGRATIONS_DIR) -> list[int]:
-    """Aplica as migrations pendentes, em ordem. Retorna as versões aplicadas agora."""
+    """Apply pending migrations in order. Returns the versions applied now."""
     done = applied_versions(conn)
     newly_applied: list[int] = []
     for version, file in available_migrations(directory):
@@ -58,7 +58,7 @@ def migrate(conn: sqlite3.Connection, directory: Path = MIGRATIONS_DIR) -> list[
 
 
 def open_database(path: str | Path) -> sqlite3.Connection:
-    """Conecta e garante o schema atualizado."""
+    """Connect and ensure the schema is up to date."""
     conn = connect(path)
     migrate(conn)
     return conn

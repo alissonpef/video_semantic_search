@@ -1,15 +1,15 @@
-"""Avaliação no golden set (E1, E2, E3 — PRD 6.3) contra uma API em execução.
+"""Golden set evaluation (E1, E2, E3 — PRD 6.3) against a running API.
 
-Uso:
+Usage:
     uv run ctrlf eval golden --golden configs/eval/golden/golden_v1.jsonl \
         --modes visual,speech,hybrid --mlflow
-    # A2.7: só o split de teste (50/50 determinístico por hash do qid)
+    # A2.7: test split only (deterministic 50/50 by qid hash)
     uv run ctrlf eval golden --modes visual,speech,hybrid --split test --mlflow
-    # E8: grade de pesos RRF no split tune, julgada no test (só imprime a recomendação)
+    # E8: RRF weight grid on tune split, evaluated on test (prints recommendation only)
     uv run ctrlf eval golden --grid e8 --mlflow
 
-Os vídeos precisam estar indexados com ``title == video_key`` (use ``--ingest`` para enviar os
-arquivos de ``data/raw`` e esperar a indexação). Escreve ``eval/results/latest.json``.
+Videos must be indexed with ``title == video_key`` (use ``--ingest`` to upload files from
+``data/raw`` and wait for indexing). Writes ``eval/results/latest.json``.
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ from ctrlf.eval.metrics import (
 log = logging.getLogger("eval_golden")
 ROOT = Path.cwd()
 
-# E1: fala — BM25 só vs e5 só vs RRF dos dois (pesos da requisição).
+# E1: speech — BM25 only vs e5 only vs RRF of both (request weights).
 E1_VARIANTS: dict[str, dict[str, float]] = {
     "bm25": {"visual": 0, "speech_sem": 0, "speech_bm25": 1},
     "e5": {"visual": 0, "speech_sem": 1, "speech_bm25": 0},
@@ -52,7 +52,7 @@ E1_VARIANTS: dict[str, dict[str, float]] = {
 
 
 def video_map(client: httpx.Client) -> dict[str, str]:
-    """``video_id -> video_key`` (a chave do manifesto vai no título)."""
+    """``video_id -> video_key`` (the manifest key is stored in the title)."""
     res = client.get("/videos", params={"status": "ready"})
     res.raise_for_status()
     return {v["id"]: v["title"] for v in res.json() if v["title"]}
@@ -63,7 +63,7 @@ JOB_TIMEOUT_S = 3600.0
 
 
 def local_path(entry: VideoEntry, raw_dir: Path) -> Path:
-    """Mesma convenção de ``ctrlf.tools.download_pexels``."""
+    """Same convention as ``ctrlf.tools.download_pexels``."""
     return raw_dir / f"{entry.video_key}.mp4" if entry.source == "pexels" else raw_dir / entry.ref
 
 
@@ -78,11 +78,11 @@ def wait_job(client: httpx.Client, job_id: str, timeout_s: float = JOB_TIMEOUT_S
 
 
 def ingest(client: httpx.Client, videos: Sequence[VideoEntry], raw_dir: Path) -> None:
-    """Envia cada vídeo do manifesto (título = video_key) e espera a indexação terminar."""
+    """Upload each video in the manifest (title = video_key) and wait for indexing to finish."""
     for entry in videos:
         path = local_path(entry, raw_dir)
         if not path.exists():
-            raise SystemExit(f"arquivo ausente: {path} (rode ctrlf.tools.download_pexels)")
+            raise SystemExit(f"missing file: {path} (run ctrlf.tools.download_pexels)")
         options = {"title": entry.video_key, "license": LICENSES.get(entry.source, "unknown")}
         with path.open("rb") as fh:
             res = client.post(
@@ -97,10 +97,10 @@ def ingest(client: httpx.Client, videos: Sequence[VideoEntry], raw_dir: Path) ->
             "%s -> %s%s",
             entry.video_key,
             body["video_id"],
-            " (já existia)" if body["deduplicated"] else "",
+            " (already existed)" if body["deduplicated"] else "",
         )
         if body["job_id"] and (status := wait_job(client, body["job_id"])) != "succeeded":
-            raise SystemExit(f"indexação de {entry.video_key} terminou como {status}")
+            raise SystemExit(f"indexing of {entry.video_key} finished with status {status}")
 
 
 def make_search(
@@ -135,16 +135,14 @@ def run_eval(
     top_k: int,
     weights: dict[str, float] | None = None,
 ) -> tuple[dict[str, Any], dict[str, list[QueryResult]]]:
-    """E1 (fala), E2 (modos) e E3 (PT vs EN) sobre uma API já com os vídeos indexados.
+    """E1 (speech), E2 (modes), and E3 (PT vs EN) against an API with indexed videos.
 
-    ``weights`` (opcional) vai na requisição dos modos de ``modes`` (o E1 usa os próprios pesos).
+    ``weights`` (optional) is sent in requests for ``modes`` (E1 uses its own weights).
     """
     id_to_key = video_map(client)
     missing = {r.video_key for q in queries for r in q.relevant} - set(id_to_key.values())
     if missing:
-        raise MissingVideos(
-            f"vídeos do golden não indexados (título ≠ video_key): {sorted(missing)}"
-        )
+        raise MissingVideos(f"golden videos not indexed (title != video_key): {sorted(missing)}")
     runs: dict[str, list[QueryResult]] = {}
     report: dict[str, Any] = {}
     for mode in modes:
@@ -199,7 +197,7 @@ def write_per_query(path: Path, runs: dict[str, list[QueryResult]]) -> None:
 
 
 WEIGHT_KEYS = ("visual", "speech_sem", "speech_bm25")
-# Metas v1 (PRD 6.4 / A2.7) — [META], só impressas, nunca alteram o código de saída.
+# v1 targets (PRD 6.4 / A2.7) — [META], printed only, never affect exit code.
 V1_TARGETS = {"recall@5": 0.70, "mrr@10": 0.55}
 
 
@@ -209,18 +207,18 @@ def parse_weights(text: str | None) -> dict[str, float] | None:
         return None
     parts = [float(p) for p in text.split(",")]
     if len(parts) != len(WEIGHT_KEYS):
-        raise ValueError("--weights espera 3 valores: visual,speech_sem,speech_bm25")
+        raise ValueError("--weights expects 3 values: visual,speech_sem,speech_bm25")
     return dict(zip(WEIGHT_KEYS, parts, strict=True))
 
 
 def v1_checks(report: dict[str, Any]) -> list[str]:
-    """Linhas de conferência das metas v1 (A2.7) com os números medidos."""
+    """Check lines comparing measured metrics against v1 targets (A2.7)."""
     lines = []
     if "hybrid" in report:
         for key, target in V1_TARGETS.items():
             value = report["hybrid"][key]
-            flag = "OK" if value >= target else "ABAIXO DA META"
-            lines.append(f"hybrid.{key} = {value:.3f} (meta >= {target}) {flag}")
+            flag = "OK" if value >= target else "BELOW TARGET"
+            lines.append(f"hybrid.{key} = {value:.3f} (target >= {target}) {flag}")
     mixed = {
         m: report[f"{m}_breakdown"].get("type:mixed")
         for m in ("visual", "speech", "hybrid")
@@ -229,24 +227,22 @@ def v1_checks(report: dict[str, Any]) -> list[str]:
     if all(mixed.get(m) for m in ("visual", "speech", "hybrid")):
         best = max(mixed["visual"]["recall@10"], mixed["speech"]["recall@10"])
         value = mixed["hybrid"]["recall@10"]
-        flag = "OK" if value > best else "NÃO SUPERA"
+        flag = "OK" if value > best else "DOES NOT EXCEED"
         lines.append(
             f"mixed: hybrid.recall@10 = {value:.3f} vs max(visual,speech) = {best:.3f} "
-            f"(meta: estritamente maior) {flag}"
+            f"(target: strictly greater) {flag}"
         )
     return lines
 
 
 def run_grid(client: httpx.Client, queries: Sequence[GoldenQuery], top_k: int):  # type: ignore[no-untyped-def]
-    """E8: grade de pesos no split tune, comparação no test (só imprime a recomendação)."""
+    """E8: weight grid on tune split, comparison on test (prints recommendation only)."""
     from ctrlf.eval.experiments.e8_weights import evaluator_from_searcher, run_e8  # noqa: PLC0415
 
     id_to_key = video_map(client)
     missing = {r.video_key for q in queries for r in q.relevant} - set(id_to_key.values())
     if missing:
-        raise MissingVideos(
-            f"vídeos do golden não indexados (título ≠ video_key): {sorted(missing)}"
-        )
+        raise MissingVideos(f"golden videos not indexed (title != video_key): {sorted(missing)}")
     evaluator = evaluator_from_searcher(
         lambda w: make_search(client, id_to_key, "hybrid", dict(w), top_k)
     )
@@ -279,20 +275,20 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     ap.add_argument("--top-k", type=int, default=10)
     ap.add_argument("--out", type=Path, default=ROOT / "eval/results/latest.json")
     ap.add_argument("--mlflow", action="store_true")
-    ap.add_argument("--ingest", action="store_true", help="envia data/raw/* e espera indexar")
+    ap.add_argument("--ingest", action="store_true", help="upload data/raw/* and wait for indexing")
     ap.add_argument("--raw-dir", type=Path, default=ROOT / "data/raw")
     ap.add_argument(
         "--split",
         choices=SPLITS,
         default="all",
-        help="split 50/50 determinístico por hash do qid (estratificado por type)",
+        help="deterministic 50/50 split by qid hash (stratified by type)",
     )
-    ap.add_argument("--weights", default=None, help="pesos RRF visual,speech_sem,speech_bm25")
+    ap.add_argument("--weights", default=None, help="RRF weights visual,speech_sem,speech_bm25")
     ap.add_argument(
         "--grid",
         choices=["e8"],
         default=None,
-        help="E8: grade de pesos no split tune e comparação no test (ignora --split/--weights)",
+        help="E8: weight grid on tune split and comparison on test (ignores --split/--weights)",
     )
     return ap.parse_args(argv)
 
@@ -310,12 +306,12 @@ def _write_golden_report(
     write_message(f"split={args.split} ({len(queries)} queries)")
     write_message(table({m: report[m] for m in args.modes.split(",")}))
     if lines := v1_checks(report):
-        write_message("\nMetas v1 [META]:\n" + "\n".join(lines))
-    write_message("\nE1 (fala):\n" + table(report["E1"]))
+        write_message("\nv1 targets [META]:\n" + "\n".join(lines))
+    write_message("\nE1 (speech):\n" + table(report["E1"]))
     if "E3" in report:
         write_message(
-            f"\nE3: gap PT (R@5 EN - PT) = {report['E3']['gap_pt_recall@5']:+.3f}"
-            f" em {report['E3']['n_pairs']} pares"
+            f"\nE3: PT gap (R@5 EN - PT) = {report['E3']['gap_pt_recall@5']:+.3f}"
+            f" over {report['E3']['n_pairs']} pairs"
         )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -331,7 +327,7 @@ def main(argv: list[str] | None = None) -> int:
 
     queries = load_queries(args.golden)
     if not queries:
-        write_message("golden set vazio: veja docs/guides/evaluation.md", file=sys.stderr)
+        write_message("empty golden set: see docs/guides/evaluation.md", file=sys.stderr)
         return 2
     weights = parse_weights(args.weights)
     with httpx.Client(base_url=args.api, timeout=60) as client:
@@ -345,7 +341,7 @@ def main(argv: list[str] | None = None) -> int:
                 result = run_grid(client, queries, args.top_k)
                 result.params["golden"] = args.golden.name
                 out = write_result(result, args.out.parent)
-                write_message(result.details["recommendation"] + f"\nresultado: {out}")
+                write_message(result.details["recommendation"] + f"\nresult: {out}")
                 if args.mlflow:
                     log_experiment(result, out)
                 return 0

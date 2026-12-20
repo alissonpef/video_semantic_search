@@ -1,1 +1,1 @@
-"""Fila RQ (cliente, tasks, progresso, worker)."""
+"""RQ queue (client, tasks, progress, worker)."""

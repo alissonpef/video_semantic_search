@@ -60,7 +60,7 @@ def test_onnx_export_of_other_revision_is_refused(tmp_path: Path) -> None:
     (emb.directory / VISION_FILE).write_bytes(b"")
     meta = {"hf_id": spec["hf_id"], "revision": "0" * 40}
     (emb.directory / META_FILE).write_text(json.dumps(meta), encoding="utf-8")
-    with pytest.raises(AppError, match="incompatível"):
+    with pytest.raises(AppError, match="incompatible"):
         emb.embed_images([np.zeros((8, 8, 3), np.uint8)])
 
 

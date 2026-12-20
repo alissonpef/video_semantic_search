@@ -1,18 +1,18 @@
-"""LoRA no SigLIP 2 com pares (frame, legenda PT) — P2 opcional, roda na DGX (PRD 6.6).
+"""LoRA fine-tuning for SigLIP 2 on (frame, PT caption) pairs — optional P2, DGX (PRD 6.6).
 
-Só treinar se o gatilho da seção 6.6 disparar (gap PT vs EN > 0,10 no E3 ou golden visual
-R@5 < 0,60 após E5/E8). Formato de ``--pairs`` (JSONL, um par por linha)::
+Only train if the section 6.6 trigger fires (PT vs EN gap > 0.10 in E3 or golden visual
+R@5 < 0.60 after E5/E8). Format of ``--pairs`` (JSONL, one pair per line)::
 
     {"image": "data/ft/frames/000001.jpg", "caption_pt": "um cachorro correndo na praia",
      "split": "train"}
 
-``split`` ∈ {train, val}. Mínimo de 2.000 pares de vídeos próprios/Pexels (legendados com VLM
-local + revisão amostral de 10%). Saída: ``{out}/lora.pt`` (só os pesos LoRA) + ``config.json``.
+``split`` in {train, val}. Minimum 2,000 pairs from owned/Pexels videos (captioned with a local
+VLM + 10% spot review). Output: ``{out}/lora.pt`` (LoRA weights only) + ``config.json``.
 
-Uso (DGX):
+Usage (DGX):
     uv run ctrlf train siglip --pairs data/ft/pairs.jsonl \
         --out runs/siglip_lora_v1 --epochs 3 --batch-size 128 --device cuda
-Smoke (CPU, modelo minúsculo aleatório, 1 passo, sem download):
+Smoke (CPU, tiny random model, 1 step, no download):
     uv run ctrlf train siglip --smoke
 """
 
@@ -34,12 +34,12 @@ from ctrlf.cli_output import write_message
 
 log = logging.getLogger("siglip_lora")
 DEFAULT_MODEL = "google/siglip2-base-patch16-224"
-TEXT_MAX_LENGTH = 64  # mesmo pré-processamento do serviço (D-03: minúsculas, max_length 64)
+TEXT_MAX_LENGTH = 64  # matches service preprocessing (D-03: lowercase, max_length 64)
 DEFAULT_TARGETS = ("q_proj", "v_proj")
 
 
 class LoRALinear(nn.Module):
-    """``y = W x + (B A x) · alpha/r`` com ``W`` congelado; ``B`` começa em zero."""
+    """``y = W x + (B A x) * alpha/r`` with ``W`` frozen; ``B`` initialized to zero."""
 
     def __init__(self, base: nn.Linear, rank: int, alpha: float) -> None:
         super().__init__()
@@ -64,7 +64,7 @@ class LoRALinear(nn.Module):
 
 
 def inject_lora(model: nn.Module, targets: tuple[str, ...], rank: int, alpha: float) -> int:
-    """Congela o modelo e troca cada ``nn.Linear`` cujo nome termina em ``targets``."""
+    """Freeze the model and replace every ``nn.Linear`` matching ``targets``."""
     for p in model.parameters():
         p.requires_grad_(False)
     swapped = 0
@@ -74,12 +74,12 @@ def inject_lora(model: nn.Module, targets: tuple[str, ...], rank: int, alpha: fl
                 setattr(module, child_name, LoRALinear(child, rank, alpha))
                 swapped += 1
     if not swapped:
-        raise ValueError(f"nenhuma camada {targets} encontrada")
+        raise ValueError(f"no {targets} layers found")
     return swapped
 
 
 def merge_lora(model: nn.Module) -> int:
-    """Substitui cada ``LoRALinear`` pelo ``nn.Linear`` equivalente (para export ONNX)."""
+    """Replace every ``LoRALinear`` with the equivalent ``nn.Linear`` (for ONNX export)."""
     merged = 0
     for module in list(model.modules()):
         for child_name, child in list(module.named_children()):
@@ -94,7 +94,7 @@ def lora_state_dict(model: nn.Module) -> dict[str, torch.Tensor]:
 
 
 def sigmoid_loss(logits_per_text: torch.Tensor) -> torch.Tensor:
-    """Perda sigmoide do SigLIP: positivos na diagonal, todos os outros pares negativos."""
+    """SigLIP sigmoid loss: positives on the diagonal, all other pairs negative."""
     n = logits_per_text.shape[0]
     labels = 2 * torch.eye(n, device=logits_per_text.device) - 1
     return -nn.functional.logsigmoid(labels * logits_per_text).sum() / n
@@ -134,12 +134,12 @@ def train(args: argparse.Namespace) -> Path:
     load_processor = cast("Callable[..., Any]", AutoProcessor.from_pretrained)
     processor = load_processor(args.model, revision=args.revision)
     n = inject_lora(model, tuple(args.targets.split(",")), args.rank, args.alpha)
-    log.info("LoRA em %d camadas", n)
+    log.info("LoRA injected into %d layers", n)
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(params, lr=args.lr, weight_decay=0.0)
     rows = read_pairs(args.pairs, "train")
     if len(rows) < args.min_pairs:
-        raise SystemExit(f"{len(rows)} pares de treino (< {args.min_pairs}); veja PRD 6.6")
+        raise SystemExit(f"{len(rows)} training pairs (< {args.min_pairs}); see PRD 6.6")
     model.train()
     step = 0
     for epoch in range(args.epochs):
@@ -160,7 +160,7 @@ def train(args: argparse.Namespace) -> Path:
 
 
 def smoke() -> None:
-    """1 passo em CPU num SigLIP minúsculo aleatório: injeta, treina, faz merge e confere."""
+    """1 CPU step on a tiny random SigLIP: inject, train, merge, and verify."""
     from transformers import SiglipConfig, SiglipModel  # noqa: PLC0415
 
     torch.manual_seed(0)
@@ -228,9 +228,9 @@ def main(argv: list[str] | None = None) -> int:
     if not args.revision or args.revision in {"main", "latest"}:
         ap.error("--revision must specify an immutable model revision")
     if args.pairs is None or not args.pairs.exists():
-        write_message("--pairs ausente (PENDENTE usuário: gerar pares frame/legenda PT)")
+        write_message("--pairs missing (PENDING user: generate frame/PT caption pairs)")
         return 2
-    write_message(f"LoRA salvo em {train(args)}")
+    write_message(f"LoRA saved to {train(args)}")
     return 0
 
 

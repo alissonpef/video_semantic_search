@@ -22,7 +22,7 @@ def test_youtube_disabled_by_default_returns_403(env: Env) -> None:
     res = env.client.post("/videos/youtube", json={"url": "https://youtu.be/dQw4w9WgXcQ"})
     assert res.status_code == 403
     err = res.json()["error"]
-    assert err["code"] == "YOUTUBE_DISABLED" and "upload" in err["hint"]
+    assert err["code"] == "YOUTUBE_DISABLED" and "Upload" in err["hint"]
     assert env.queue.tasks == []
 
 

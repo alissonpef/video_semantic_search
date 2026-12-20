@@ -1,8 +1,8 @@
-"""Avaliação das fronteiras de capítulos (PRD 6.2): F1 com tolerância de ±5 s.
+"""Chapter boundary evaluation (PRD 6.2): F1 with ±5 s tolerance.
 
-``configs/eval/golden/chapters_gt.jsonl`` — uma linha por vídeo anotado pelo usuário:
-``{"video_key": "own_aula1", "boundaries": [62.0, 185.5]}`` (instantes internos, em segundos,
-em que um capítulo termina e o próximo começa; sem 0 e sem a duração).
+``configs/eval/golden/chapters_gt.jsonl`` — one line per user-annotated video:
+``{"video_key": "own_aula1", "boundaries": [62.0, 185.5]}`` (internal timestamps, in seconds,
+where one chapter ends and the next begins; excluding 0 and duration).
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ class ChapterGT(StrictModel):
     @classmethod
     def _sorted_positive(cls, value: list[float]) -> list[float]:
         if any(t <= 0 for t in value):
-            raise ValueError("fronteiras devem ser > 0 (o início do vídeo não é fronteira)")
+            raise ValueError("boundaries must be > 0 (video start is not a boundary)")
         return sorted(value)
 
 
@@ -45,7 +45,7 @@ class BoundaryScore:
 def match_boundaries(
     pred: Sequence[float], gt: Sequence[float], tolerance: float = TOLERANCE_S
 ) -> int:
-    """Pareamento um-para-um guloso pela menor distância (cada fronteira casa no máximo uma vez)."""
+    """Greedy one-to-one matching by shortest distance (each boundary matches at most once)."""
     pairs = sorted(
         (abs(p - g), i, j)
         for i, p in enumerate(pred)
@@ -64,7 +64,7 @@ def match_boundaries(
 def boundary_f1(
     pred: Sequence[float], gt: Sequence[float], tolerance: float = TOLERANCE_S
 ) -> BoundaryScore:
-    """Precisão, recall e F1 das fronteiras. Sem fronteiras nos dois lados ⇒ 1.0 (acerto)."""
+    """Precision, recall, and F1 for boundaries. No boundaries on either side ⇒ 1.0 (match)."""
     tp = match_boundaries(pred, gt, tolerance)
     if not pred and not gt:
         return BoundaryScore(1.0, 1.0, 1.0, 0, 0, 0)
@@ -75,7 +75,7 @@ def boundary_f1(
 
 
 def boundaries_from_chapters(chapters: Sequence[dict[str, float]]) -> list[float]:
-    """Fronteiras previstas = ``t_start`` de cada capítulo exceto o primeiro."""
+    """Predicted boundaries = ``t_start`` of each chapter except the first."""
     starts = sorted(float(c["t_start"]) for c in chapters)
     return starts[1:]
 
@@ -94,7 +94,7 @@ def load_gt(path: Path) -> list[ChapterGT]:
 
 
 def aggregate(scores: Sequence[BoundaryScore]) -> dict[str, float]:
-    """Média por vídeo (macro) e F1 micro (somando tp/pred/gt)."""
+    """Per-video mean (macro) and micro F1 (summing tp/pred/gt)."""
     if not scores:
         return {}
     tp = sum(s.tp for s in scores)

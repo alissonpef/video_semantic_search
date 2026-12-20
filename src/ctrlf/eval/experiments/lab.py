@@ -1,8 +1,8 @@
-"""Biblioteca em processo para ablações que exigem reindexar (E4 modelo, E5 amostragem, E6 ΔR@5).
+"""In-process library for ablations requiring reindexing (E4 model, E5 sampling, E6 ΔR@5).
 
-Indexa os vídeos do golden num diretório de trabalho próprio (SQLite + Chroma em disco), com os
-mesmos estágios do worker (``pipeline.index_video.execute``) e busca com o ``SearchService`` real.
-Nada aqui toca os dados do serviço em execução.
+Indexes the golden videos into an isolated working directory (SQLite + on-disk Chroma) using the
+same worker stages (``pipeline.index_video.execute``) and searches via the real ``SearchService``.
+Nothing here touches the running service's data.
 """
 
 from __future__ import annotations
@@ -26,22 +26,22 @@ from ctrlf.video.sampling import Sampler as Sampler  # noqa: PLC0414
 
 log = logging.getLogger(__name__)
 MB = 1024 * 1024
-LAB_SEARCH_TIMEOUT_S = 120.0  # modelos reais em CPU: o prazo de 2 s da API não vale aqui
+LAB_SEARCH_TIMEOUT_S = 120.0  # real models on CPU: the API's 2 s timeout does not apply here
 
 
 @dataclass(frozen=True)
 class LabVideo:
-    key: str  # video_key do manifesto (vai no título)
+    key: str  # manifest video_key (stored in title)
     path: Path
 
 
 def local_path(entry: VideoEntry, raw_dir: Path) -> Path:
-    """Mesma convenção de ``ctrlf.tools.download_pexels`` / ``eval_golden.py``."""
+    """Same convention as ``ctrlf.tools.download_pexels`` / ``eval_golden.py``."""
     return raw_dir / f"{entry.video_key}.mp4" if entry.source == "pexels" else raw_dir / entry.ref
 
 
 def library(videos: Sequence[VideoEntry], raw_dir: Path) -> list[LabVideo]:
-    """Vídeos do manifesto em ``raw_dir``; ``FileNotFoundError`` se faltar algum."""
+    """Manifest videos in ``raw_dir``; raises ``FileNotFoundError`` if any are missing."""
     out: list[LabVideo] = []
     missing: list[LabVideo] = []
     for entry in videos:
@@ -55,7 +55,7 @@ def library(videos: Sequence[VideoEntry], raw_dir: Path) -> list[LabVideo]:
 def write_models_yaml(
     dest: Path, profile: str, overrides: Mapping[str, Mapping[str, Any]], base: Path | None = None
 ) -> Path:
-    """Copia ``configs/models.yaml`` (já resolvido) trocando blocos do perfil (ex.: ``visual``)."""
+    """Copy resolved ``configs/models.yaml`` overriding profile blocks (e.g. ``visual``)."""
     resolved = load_models_config(base)
     block = dict(resolved[profile])
     for key, values in overrides.items():
@@ -75,7 +75,7 @@ class IndexStats:
     n_videos: int
     n_frames: int
     duration_s: float
-    index_s: float  # soma dos estágios exceto download
+    index_s: float  # sum of stages excluding download
     visual_embed_s: float
     storage_mb: float
 
@@ -98,7 +98,7 @@ class IndexStats:
 
 
 class Lab:
-    """Uma biblioteca isolada em ``work`` com os ``Settings`` da variante."""
+    """An isolated library in ``work`` using the variant's ``Settings``."""
 
     def __init__(self, settings: Settings, work: Path) -> None:
         import chromadb  # noqa: PLC0415
@@ -173,8 +173,8 @@ class Lab:
             if status != JobStatus.SUCCEEDED:
                 row = JobRepo(self.conn).get_row(job_id)
                 detail = f"{row['error_code']}: {row['error_message']}" if row else "?"
-                raise RuntimeError(f"indexação de {video.key} terminou {status.value}: {detail}")
-            log.info("lab: %s indexado em %.1f s", video.key, time.perf_counter() - started)
+                raise RuntimeError(f"indexing of {video.key} finished {status.value}: {detail}")
+            log.info("lab: %s indexed in %.1f s", video.key, time.perf_counter() - started)
             row = JobRepo(self.conn).get_row(job_id)
             stage_s: dict[str, float] = json.loads(row["metrics_json"] or "{}").get(  # type: ignore[index]
                 "stage_seconds", {}
@@ -221,5 +221,5 @@ class Lab:
         pool = getattr(self._search, "_pool", None)
         if pool is not None:
             pool.shutdown(wait=False)
-        # libera os arquivos do Chroma (no Windows, senão vaza FDs e bloqueia rmtree)
+        # release Chroma file handles (otherwise Windows leaks FDs and blocks rmtree)
         close_client(self._chroma)

@@ -1,4 +1,4 @@
-"""faster-whisper com VAD (RF-10). Modelos baixados do HF na primeira execução."""
+"""faster-whisper with VAD (RF-10). Models are downloaded from HF on first run."""
 
 from __future__ import annotations
 
@@ -27,9 +27,7 @@ class FasterWhisperASR:
         if self._model is None:
             backend = import_module("faster_whisper")
 
-            log.info(
-                "carregando whisper %s (%s, %s)", self.model_name, self.device, self.compute_type
-            )
+            log.info("loading whisper %s (%s, %s)", self.model_name, self.device, self.compute_type)
             self._model = prefer_local(
                 backend.WhisperModel,
                 self.model_name,
@@ -45,7 +43,7 @@ class FasterWhisperASR:
         segments, info = model.transcribe(str(path), vad_filter=True, beam_size=BEAM_SIZE)
         total = float(getattr(info, "duration", 0.0) or 0.0)
         out: list[TranscriptSegment] = []
-        for seg in segments:  # gerador: a decodificação acontece aqui
+        for seg in segments:  # generator: decoding happens here
             text = seg.text.strip()
             if text:
                 out.append(

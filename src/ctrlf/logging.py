@@ -1,4 +1,4 @@
-"""Logs estruturados em JSON no stdout (RNF-14)."""
+"""Structured JSON logs written to stdout (RNF-14)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import logging
 import sys
 from datetime import UTC, datetime
 
-# Campos de contexto que, quando passados via ``extra=``, entram no JSON.
+# Context fields included in JSON output when passed via ``extra=``.
 CONTEXT_FIELDS = ("job_id", "video_id", "stage", "elapsed_ms")
 
 
@@ -29,7 +29,7 @@ class JsonFormatter(logging.Formatter):
 
 
 def configure_logging(level: int | str = logging.INFO) -> None:
-    """Instala o formatter JSON no logger raiz (idempotente)."""
+    """Install the JSON formatter on the root logger (idempotent)."""
     root = logging.getLogger()
     for handler in list(root.handlers):
         if getattr(handler, "_ctrlf", False):

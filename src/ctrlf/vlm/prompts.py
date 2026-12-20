@@ -1,4 +1,4 @@
-"""Prompts PT-BR e JSON schemas dos usos de VLM (PRD 5.13, passo 6)."""
+"""PT-BR prompts and JSON schemas for VLM tasks (PRD 5.13, step 6)."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ IDENTIFY_SCHEMA: dict[str, Any] = {
 
 
 def identify_prompt(candidates: Sequence[str]) -> str:
-    """Pede ao VLM que escolha UM candidato do top-K ou responda ``"outro: <rótulo>"``."""
+    """Ask the VLM to pick ONE top-K candidate or reply ``"outro: <label>"``."""
     listed = "\n".join(f"{i}. {label}" for i, label in enumerate(candidates, start=1))
     return (
         "Você vê o recorte de um quadro de vídeo com um objeto em destaque.\n"

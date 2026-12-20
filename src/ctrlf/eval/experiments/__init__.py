@@ -1,2 +1,2 @@
-"""Experimentos E4-E10 da Fase 2 (PRD 6.3). Cada módulo expõe uma função ``run_*`` que devolve
-um ``ExperimentResult``; ``ctrlf.eval.run_experiments`` é a CLI."""
+"""Phase 2 experiments E4-E10 (PRD 6.3). Each module exposes a ``run_*`` function returning
+an ``ExperimentResult``; ``ctrlf.eval.run_experiments`` is the CLI."""

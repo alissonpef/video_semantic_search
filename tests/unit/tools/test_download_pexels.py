@@ -81,7 +81,7 @@ def test_invalid_manifest_is_reported_not_raised(
     path = tmp_path / "v.csv"
     path.write_text(HEADER + "pexels_9,pexels,9,pexels,,-1\n", encoding="utf-8")
     assert dp.run(path, tmp_path / "raw", verify=True, api_key="KEY") == 1
-    assert "inválido" in capsys.readouterr().err
+    assert "invalid" in capsys.readouterr().err
     assert dp.run(tmp_path / "missing.csv", tmp_path / "raw", verify=True, api_key="KEY") == 1
 
 
@@ -141,4 +141,4 @@ def test_empty_manifest_is_an_error_not_a_vacuous_pass(
     assert dp.run(path, tmp_path / "raw", verify=True, api_key="KEY") == 1
     captured = capsys.readouterr()
     assert "verified" not in captured.out
-    assert "nenhum vídeo" in captured.err
+    assert "no videos" in captured.err

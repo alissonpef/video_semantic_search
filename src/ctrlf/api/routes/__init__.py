@@ -1,1 +1,1 @@
-"""Rotas da API."""
+"""API routes."""

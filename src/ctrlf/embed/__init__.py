@@ -1,4 +1,4 @@
-"""Embedders (visual, texto visual, fala) e fábricas conforme o perfil/modo fake."""
+"""Embedders (visual, visual text, speech) and factories based on profile/fake mode."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from ctrlf.config import Settings, models_for_profile
 from ctrlf.embed.base import ImageEmbedder, SpeechEmbedder, VisualTextEmbedder
 from ctrlf.embed.fake import FakeImageEmbedder, FakeSpeechEmbedder, FakeTextEmbedder
 
-# Slugs de coleção do PRD 5.8 (trocar de modelo = nova coleção + reindex).
+# Collection slugs from PRD 5.8 (changing a model = new collection + reindex).
 MODEL_SLUGS = {
     "google/siglip2-base-patch16-224": "siglip2-b16-224",
     "intfloat/multilingual-e5-small": "me5-small",
@@ -49,7 +49,7 @@ def _siglip_onnx(hf_id: str, revision: str, onnx_dir: str, device: str) -> Sigli
 
 
 def visual_runtime(settings: Settings, spec: dict[str, Any]) -> str:
-    """``EMBED_RUNTIME`` tem precedência sobre o ``runtime`` do ``models.yaml`` (padrão torch)."""
+    """``EMBED_RUNTIME`` takes precedence over ``runtime`` in ``models.yaml`` (default torch)."""
     return settings.embed_runtime or str(spec.get("runtime", "torch"))
 
 
@@ -65,7 +65,7 @@ def get_image_embedder(settings: Settings, *, device: str | None = None) -> Imag
 
 
 def get_visual_text_embedder(settings: Settings) -> VisualTextEmbedder:
-    """Texto do SigLIP roda em CPU na API (PRD 5.1)."""
+    """SigLIP text runs on CPU in the API (PRD 5.1)."""
     if settings.fake_models:
         return FakeTextEmbedder()
     spec = models_for_profile(settings.profile, settings.models_yaml)["visual"]

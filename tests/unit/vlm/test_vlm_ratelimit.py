@@ -54,7 +54,7 @@ def test_minute_bucket_refills(tmp_path) -> None:  # type: ignore[no-untyped-def
     limiter = RateLimiter(MemoryStore(clock), rpm=2, rpd=100, clock=clock)
     limiter.acquire("gemini", MODEL)
     limiter.acquire("gemini", MODEL)
-    with pytest.raises(VLMRateLimited, match="por minuto"):
+    with pytest.raises(VLMRateLimited, match="per-minute"):
         limiter.acquire("gemini", MODEL)
     clock.t += 30  # 2 RPM => 1 ficha a cada 30 s
     limiter.acquire("gemini", MODEL)
@@ -72,7 +72,7 @@ def test_daily_counter_ttl_and_usage_table(settings: Settings, db) -> None:  # t
     key = day_key("gemini", MODEL, day)
     assert store.get_int(key) == 2
     assert store.ttl(key) == pytest.approx(DAY_TTL_S)
-    with pytest.raises(VLMRateLimited, match="cota diária local esgotada"):
+    with pytest.raises(VLMRateLimited, match="local daily quota exhausted"):
         limiter.acquire("gemini", MODEL)
     limiter.record_429("gemini", MODEL)
     assert usage.get(day, "gemini", MODEL) == (2, 1)
@@ -85,7 +85,7 @@ def test_limiter_fails_closed_when_store_is_down() -> None:
 
     limiter = RateLimiter(Broken(), rpm=5, rpd=150)  # type: ignore[arg-type]
     assert limiter.day_exhausted("gemini", MODEL) is True
-    with pytest.raises(VLMUnavailable, match="limitador indisponível"):
+    with pytest.raises(VLMUnavailable, match="rate limiter unavailable"):
         limiter.acquire("gemini", MODEL)
 
 
@@ -104,7 +104,7 @@ def test_ratelimit_rpd_blocks(settings: Settings) -> None:
     with pytest.raises(VLMUnavailable) as err:
         chain.run("p", {"type": "object"}, cloud_allowed=True)
     assert gemini.calls == []
-    assert "gemini: cota diária local esgotada" in err.value.warnings  # type: ignore[attr-defined]
+    assert "gemini: local daily quota exhausted" in err.value.warnings  # type: ignore[attr-defined]
 
 
 def test_ratelimit_rpd_falls_back_to_ollama(settings: Settings) -> None:
@@ -120,5 +120,5 @@ def test_ratelimit_rpd_falls_back_to_ollama(settings: Settings) -> None:
     chain = get_vlm_chain(settings, providers={"gemini": gemini, "ollama": ollama}, limiter=limiter)
     result = chain.run("p", {}, cloud_allowed=True)
     assert result.provider == "ollama" and result.data == {"x": 2}
-    assert result.warnings == ["gemini: cota diária local esgotada"]
+    assert result.warnings == ["gemini: local daily quota exhausted"]
     assert gemini.calls == []

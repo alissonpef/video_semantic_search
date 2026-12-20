@@ -1,4 +1,4 @@
-"""Schemas de jobs e progresso (PRD 5.6)."""
+"""Job and progress schemas."""
 
 from __future__ import annotations
 
@@ -32,8 +32,8 @@ class Stage(StrEnum):
     FINALIZE = "finalize"
 
 
-# Pesos para o progresso global (somam 1.0). Estágios desativados têm o peso
-# redistribuído proporcionalmente entre os ativos.
+# Weights for global progress (sum to 1.0). Disabled stages are redistributed
+# proportionally among the active ones.
 STAGE_WEIGHTS: dict[Stage, float] = {
     Stage.DOWNLOAD: 0.10,
     Stage.PROBE: 0.02,
@@ -64,7 +64,7 @@ class JobProgress(StrictModel):
     stage: Stage | None
     progress: float = Field(ge=0.0, le=1.0)  # global
     stage_progress: float = Field(ge=0.0, le=1.0)
-    message: str | None = None  # ex.: "frames 120/256"
+    message: str | None = None  # e.g., "frames 120/256"
     stages_done: list[Stage] = Field(default_factory=list, json_schema_extra={"default": []})
     eta_seconds: float | None = None
     error: JobError | None = None

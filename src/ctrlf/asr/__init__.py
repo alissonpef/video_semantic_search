@@ -1,4 +1,4 @@
-"""ASR (transcrição de fala) e fábrica conforme o perfil/modo fake."""
+"""ASR (speech transcription) and factory based on profile/fake mode."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ def _whisper(name: str, compute_type: str, device: str) -> ASR:
 
 
 def get_asr(settings: Settings) -> ASR | None:
-    """``None`` quando ``ASR_ENGINE=none`` (estágio de transcrição é pulado)."""
+    """``None`` when ``ASR_ENGINE=none`` (transcription stage is skipped)."""
     if settings.asr_engine == "none":
         return None
     if settings.fake_models:

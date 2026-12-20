@@ -1,4 +1,4 @@
-"""Schemas da identificação de objeto (PRD 5.6/5.13)."""
+"""Object identification schemas."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pydantic import Field
 from ctrlf.schemas.primitives import StrictModel
 
 
-class BBox(StrictModel):  # coordenadas normalizadas [0,1]
+class BBox(StrictModel):  # normalized coordinates [0, 1]
     x1: float = Field(ge=0, le=1)
     y1: float = Field(ge=0, le=1)
     x2: float = Field(ge=0, le=1)
@@ -28,7 +28,7 @@ class IdentifyRequest(StrictModel):
 class Candidate(StrictModel):
     label_pt: str
     label_en: str
-    prob: float = Field(ge=0, le=1)  # softmax dos logits SigLIP no vocabulário
+    prob: float = Field(ge=0, le=1)  # softmax of SigLIP logits over the vocabulary
 
 
 class VLMVerdict(StrictModel):
@@ -36,7 +36,7 @@ class VLMVerdict(StrictModel):
     model: str
     label_pt: str
     picked_from_candidates: bool
-    self_confidence: float = Field(ge=0, le=1)  # autodeclarada => NÃO calibrada
+    self_confidence: float = Field(ge=0, le=1)  # self-reported => NOT calibrated
     rationale: str = Field(max_length=200)
 
 
@@ -48,7 +48,7 @@ class SearchLink(StrictModel):
 class IdentifyResponse(StrictModel):
     id: str
     box: BBox
-    box_source: Literal["detector", "fallback_window"]  # sem caixa: janela 25% centrada no clique
+    box_source: Literal["detector", "fallback_window"]  # no box: 25% window centered on click
     detector_class: str | None
     detector_conf: float | None
     candidates: list[Candidate]
@@ -56,7 +56,7 @@ class IdentifyResponse(StrictModel):
     final_label_pt: str
     confidence: float = Field(ge=0, le=1)
     confidence_level: Literal["alta", "media", "baixa"]
-    calibrated: bool  # True só após calibração no eval (seção 6.5)
+    calibrated: bool  # True only after eval calibration
     search_links: list[SearchLink]
     crop_url: str
     warnings: list[str] = Field(default_factory=list, json_schema_extra={"default": []})
@@ -64,7 +64,7 @@ class IdentifyResponse(StrictModel):
 
 
 class IdentifyFeedback(StrictModel):
-    """Corpo de ``POST /identify/{id}/feedback`` (rota aditiva; 👍 = correct, 👎 = wrong)."""
+    """Body for ``POST /identify/{id}/feedback`` (thumbs up = correct, down = wrong)."""
 
     feedback: Literal["correct", "wrong"]
 

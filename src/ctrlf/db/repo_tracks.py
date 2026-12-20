@@ -1,4 +1,4 @@
-"""Repositório de ``detections`` e ``tracks`` (PRD 5.9, RF-25); escrita idempotente."""
+"""Repository for ``detections`` and ``tracks``; idempotent writes."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ class TrackRow:
 
 @dataclass(frozen=True)
 class DetectionRow:
-    """Caixa normalizada em [0, 1]; ``track_id`` nulo = detecção não confirmada por um track."""
+    """Normalized box in [0, 1]; null ``track_id`` means detection not confirmed by a track."""
 
     t_sec: float
     track_id: int | None
@@ -39,7 +39,7 @@ class TrackRepo:
     def replace(
         self, video_id: str, tracks: Sequence[TrackRow], detections: Sequence[DetectionRow] = ()
     ) -> None:
-        """Apaga os tracks/detecções do vídeo e grava os novos numa única transação."""
+        """Delete existing tracks/detections for the video and insert new ones atomically."""
         with self.conn:
             self.conn.execute("DELETE FROM detections WHERE video_id=?", (video_id,))
             self.conn.execute("DELETE FROM tracks WHERE video_id=?", (video_id,))
@@ -86,7 +86,7 @@ class TrackRepo:
     def windows_by_video(
         self, video_ids: Iterable[str], classes: Iterable[str]
     ) -> dict[str, list[tuple[float, float]]]:
-        """Intervalos ``(t_start, t_end)`` dos tracks das ``classes`` em cada vídeo."""
+        """``(t_start, t_end)`` intervals of tracks matching ``classes`` in each video."""
         vids = sorted(set(video_ids))
         names = sorted({c.strip().lower() for c in classes if c.strip()})
         if not vids or not names:

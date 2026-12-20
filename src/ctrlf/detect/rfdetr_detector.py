@@ -1,11 +1,11 @@
-"""Detector RF-DETR Nano (pacote ``rfdetr``, Apache-2.0, sem o extra ``[plus]``) em PyTorch.
+"""RF-DETR Nano detector (``rfdetr`` package, Apache-2.0, without ``[plus]`` extra) in PyTorch.
 
-``RFDETRNano(device=...)`` baixa os pesos COCO oficiais na 1ª execução para ``RF_HOME`` (padrão
-``~/.cache/roboflow/models``). ``predict(images_rgb, threshold=conf)`` devolve um
-``supervision.Detections`` por imagem, com caixas em pixels da imagem de entrada e o nome da classe
-em ``data["class_name"]``. Os ``class_id`` do checkpoint COCO são os ids de categoria COCO
-(1-indexados e esparsos, 1..90: ``1 = person``, ``3 = car``), não posições na lista de 80 nomes;
-por isso o nome vem de ``class_name`` e, na falta dele, de ``COCO_CLASSES[class_id]``.
+``RFDETRNano(device=...)`` downloads official COCO weights on first run to ``RF_HOME`` (default
+``~/.cache/roboflow/models``). ``predict(images_rgb, threshold=conf)`` returns a
+``supervision.Detections`` per image with boxes in input-image pixels and class names in
+``data["class_name"]``. The COCO checkpoint's ``class_id`` values are sparse 1-indexed COCO
+category IDs (1..90: ``1 = person``, ``3 = car``), not indices into an 80-name list;
+therefore the name is read from ``class_name``, falling back to ``COCO_CLASSES[class_id]``.
 """
 
 from __future__ import annotations
@@ -26,19 +26,19 @@ BATCH_SIZE = 8
 
 
 def resolve_device(profile: str) -> str:
-    """``cpu`` no perfil cpu; ``cuda`` nos perfis gpu, caindo para ``cpu`` se não houver CUDA."""
+    """``cpu`` on cpu profile; ``cuda`` on gpu profiles, falling back to ``cpu`` without CUDA."""
     if profile == "cpu":
         return "cpu"
     import torch  # noqa: PLC0415
 
     if torch.cuda.is_available():
         return "cuda"
-    log.warning("perfil %s sem CUDA disponível: RF-DETR vai rodar em CPU", profile)
+    log.warning("profile %s has no CUDA available: RF-DETR will run on CPU", profile)
     return "cpu"
 
 
 def class_names_of(dets: Any) -> list[str]:
-    """Nome COCO (inglês) de cada caixa de um ``sv.Detections`` do RF-DETR."""
+    """COCO class name (English) for each box in an RF-DETR ``sv.Detections`` object."""
     names = dets.data.get("class_name") if dets.data else None
     if names is not None and len(names) == len(dets):
         return [str(n) for n in names]
@@ -80,7 +80,7 @@ class RFDETRDetector:
         if self._model is None:
             from rfdetr import RFDETRNano  # noqa: PLC0415
 
-            log.info("carregando RF-DETR Nano em %s", self.device)
+            log.info("loading RF-DETR Nano on %s", self.device)
             self._model = RFDETRNano(device=self.device)
         return self._model
 
@@ -90,7 +90,7 @@ class RFDETRDetector:
         model = self._load()
         out: list[list[Detection]] = []
         for start in range(0, len(frames_bgr), self.batch_size):
-            # O RF-DETR espera RGB; o OpenCV decodifica em BGR.
+            # RF-DETR expects RGB; OpenCV decodes as BGR.
             rgb = [
                 np.ascontiguousarray(f[..., ::-1])
                 for f in frames_bgr[start : start + self.batch_size]
@@ -101,7 +101,7 @@ class RFDETRDetector:
         return out
 
     def unload(self) -> None:
-        """Libera o modelo (e a VRAM no perfil gpu) ao fim do estágio (R-06)."""
+        """Release the model (and VRAM on the gpu profile) at the end of the stage (R-06)."""
         self._model = None
         gc.collect()
         try:

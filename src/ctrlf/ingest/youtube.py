@@ -1,4 +1,4 @@
-"""Ingestão por URL do YouTube via yt-dlp (RF-03): best-effort, desligada por padrão."""
+"""YouTube URL ingestion via yt-dlp (RF-03): best-effort, disabled by default."""
 
 from __future__ import annotations
 
@@ -22,8 +22,8 @@ FORMAT = (
     "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/b[height<=720]"  # RNF-13: ≤ 720p
 )
 SUBTITLE_LANGS = ["pt.*", "en.*"]
-RETRY_DELAYS_S = (30, 120)  # só para erros de rede (PRD 5.10)
-UPLOAD_HINT = "Baixe o arquivo do vídeo e envie-o pelo upload."
+RETRY_DELAYS_S = (30, 120)  # network errors only (PRD 5.10)
+UPLOAD_HINT = "Download the video file and upload it directly."
 
 _BOT = ("sign in to confirm", "http error 403", "po token", "not a bot")
 _UNAVAILABLE = (
@@ -50,14 +50,14 @@ class YoutubeResult:
 
 
 def parse_youtube_url(url: str) -> str:
-    """Valida que é **uma** URL de vídeo e devolve o ID. Playlists e canais → 422."""
+    """Validate that ``url`` is a **single** video and return its ID. Playlists/channels → 422."""
     parsed = urlparse(url)
     host = (parsed.hostname or "").lower()
     if host not in YOUTUBE_HOSTS:
         raise AppError(
             ErrorCode.UNSUPPORTED_MEDIA,
-            "A URL não é de um vídeo do YouTube.",
-            hint="Cole o link de um único vídeo (youtube.com/watch?v=... ou youtu.be/...).",
+            "The URL is not a YouTube video.",
+            hint="Paste the link to a single video (youtube.com/watch?v=... or youtu.be/...).",
             status_code=422,
         )
     query = parse_qs(parsed.query)
@@ -75,14 +75,14 @@ def parse_youtube_url(url: str) -> str:
     if not video_id or not _VIDEO_ID.match(video_id):
         raise AppError(
             ErrorCode.YOUTUBE_PLAYLIST_NOT_ALLOWED,
-            "Playlists, canais e links sem um vídeo específico não são aceitos.",
-            hint="Envie uma URL de vídeo único (uma por vez).",
+            "Playlists, channels, and links without a specific video are not accepted.",
+            hint="Submit a single video URL (one at a time).",
         )
     return video_id
 
 
 def classify_error(message: str) -> tuple[ErrorCode, bool]:
-    """Mapeia a mensagem do yt-dlp para ``(ErrorCode, retentável)``."""
+    """Map a yt-dlp error message to ``(ErrorCode, retryable)``."""
     low = message.lower()
     if any(s in low for s in _JS_RUNTIME):
         return ErrorCode.YOUTUBE_JS_RUNTIME_MISSING, False
@@ -95,7 +95,7 @@ def classify_error(message: str) -> tuple[ErrorCode, bool]:
 
 def _hint(code: ErrorCode) -> str:
     if code is ErrorCode.YOUTUBE_JS_RUNTIME_MISSING:
-        return f"O worker precisa do Deno (≥ 2.3.0) para resolver o YouTube. {UPLOAD_HINT}"
+        return f"The worker requires Deno (≥ 2.3.0) to resolve YouTube. {UPLOAD_HINT}"
     return UPLOAD_HINT
 
 
@@ -108,25 +108,25 @@ def _find_file(dest_dir: Path, video_id: str, info: dict[str, Any]) -> Path:
     if candidates:
         return candidates[0]
     raise AppError(
-        ErrorCode.YOUTUBE_UNAVAILABLE, "O download terminou sem gerar o arquivo.", UPLOAD_HINT
+        ErrorCode.YOUTUBE_UNAVAILABLE, "Download finished without producing a file.", UPLOAD_HINT
     )
 
 
 def _validate_probe(probe: dict[str, Any] | None, settings: Settings, max_seconds: int) -> None:
     if probe is None:
-        raise AppError(ErrorCode.YOUTUBE_UNAVAILABLE, "Vídeo indisponível.", UPLOAD_HINT)
+        raise AppError(ErrorCode.YOUTUBE_UNAVAILABLE, "Video unavailable.", UPLOAD_HINT)
     if probe.get("_type") == "playlist" or probe.get("entries"):
         raise AppError(
             ErrorCode.YOUTUBE_PLAYLIST_NOT_ALLOWED,
-            "A URL aponta para uma playlist.",
-            "Envie uma URL de vídeo único.",
+            "The URL points to a playlist.",
+            "Submit a single video URL.",
         )
     duration = probe.get("duration")
     if probe.get("is_live") or (duration and duration > max_seconds):
         raise AppError(
             ErrorCode.DURATION_EXCEEDED,
-            f"O vídeo excede {settings.max_video_minutes} min (ou é ao vivo).",
-            "Use um vídeo mais curto ou aumente MAX_VIDEO_MINUTES.",
+            f"Video exceeds {settings.max_video_minutes} min (or is a livestream).",
+            "Use a shorter video or increase MAX_VIDEO_MINUTES.",
         )
 
 
@@ -143,8 +143,8 @@ def _extract_once(
     if info is None:
         raise AppError(
             ErrorCode.DURATION_EXCEEDED,
-            f"Vídeo rejeitado pelo filtro de duração ({settings.max_video_minutes} min).",
-            "Use um vídeo mais curto ou aumente MAX_VIDEO_MINUTES.",
+            f"Video rejected by duration filter ({settings.max_video_minutes} min).",
+            "Use a shorter video or increase MAX_VIDEO_MINUTES.",
         )
     return info
 
@@ -163,7 +163,7 @@ def _ydl_opts(
             total = data.get("total_bytes") or data.get("total_bytes_estimate")
             if total:
                 done = float(data.get("downloaded_bytes") or 0)
-                on_progress(min(done / total, 1.0), f"baixando {done / total:.0%}")
+                on_progress(min(done / total, 1.0), f"downloading {done / total:.0%}")
 
     opts: dict[str, Any] = {
         "outtmpl": str(dest_dir / f"{video_id}.%(ext)s"),
@@ -179,7 +179,7 @@ def _ydl_opts(
         "quiet": True,
         "no_warnings": True,
     }
-    if settings.ytdlp_cookies_file:  # desencorajado (R-03); nunca logar o caminho
+    if settings.ytdlp_cookies_file:  # discouraged (R-03); never log the path
         opts["cookiefile"] = settings.ytdlp_cookies_file
     return opts
 
@@ -194,7 +194,7 @@ def download_youtube(  # noqa: PLR0913
     sleep: Callable[[float], None] = lambda _seconds: None,
     ydl_factory: Callable[[dict[str, Any]], Any] | None = None,
 ) -> YoutubeResult:
-    """Baixa um único vídeo (≤ 720p, ≤ ``max_video_minutes``) com retentativa só para rede."""
+    """Download a single video (≤ 720p, ≤ ``max_video_minutes``), retrying network errors only."""
     import yt_dlp  # noqa: PLC0415
 
     factory = ydl_factory or cast("Callable[[dict[str, Any]], Any]", yt_dlp.YoutubeDL)
@@ -215,10 +215,12 @@ def download_youtube(  # noqa: PLR0913
             code, retryable = classify_error(str(exc))
             if retryable and attempt < attempts - 1:
                 delay = RETRY_DELAYS_S[attempt]
-                log.warning("download falhou (rede); nova tentativa em %ss", delay)
+                log.warning("download failed (network); retrying in %ss", delay)
                 sleep(delay)
                 continue
             raise AppError(
-                code, f"Falha ao baixar do YouTube: {str(exc).splitlines()[0][:200]}", _hint(code)
+                code,
+                f"Failed to download from YouTube: {str(exc).splitlines()[0][:200]}",
+                _hint(code),
             ) from exc
-    raise AssertionError("inalcançável")  # pragma: no cover
+    raise AssertionError("unreachable")  # pragma: no cover

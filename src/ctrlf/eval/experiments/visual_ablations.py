@@ -1,8 +1,8 @@
-"""E4 (modelo visual) e E5 (estratégia de amostragem) sobre o golden ``visual`` (PRD 6.3).
+"""E4 (visual model) and E5 (sampling strategy) on the ``visual`` golden set (PRD 6.3).
 
-Cada variante reindexa a biblioteca do golden numa ``Lab`` própria (só estágios visuais:
-``ASR_ENGINE=none``) e mede R@1/5/10 e MRR@10 no modo ``visual``, além de custo (frames,
-tempo por frame, armazenamento).
+Each variant reindexes the golden library in an isolated ``Lab`` (visual stages only:
+``ASR_ENGINE=none``) and measures R@1/5/10 and MRR@10 in ``visual`` mode, plus cost (frames,
+time per frame, storage).
 """
 
 from __future__ import annotations
@@ -34,18 +34,18 @@ E5_COMMAND = E4_COMMAND.replace(" e4 ", " e5 ")
 def visual_queries(queries: Sequence[GoldenQuery]) -> list[GoldenQuery]:
     out = [q for q in queries if q.type == "visual"]
     if not out:
-        raise ExperimentUnavailable("o golden não tem queries do tipo visual", E4_COMMAND)
+        raise ExperimentUnavailable("golden set has no visual queries", E4_COMMAND)
     return out
 
 
-# ---------- estratégias de amostragem (E5) ----------
+# ---------- sampling strategies (E5) ----------
 def _scene_of(scenes: Sequence[SceneSpan], t: float) -> int:
     starts = [s.t_start for s in scenes]
     return scenes[max(bisect.bisect_right(starts, t) - 1, 0)].idx
 
 
 def uniform_sampler(fps: float) -> Sampler:
-    """Só a grade uniforme ``k/fps`` (sem keyframes de cena)."""
+    """Uniform grid ``k/fps`` only (no scene keyframes)."""
 
     def sample(scenes: list[SceneSpan], duration_s: float, _visual_fps: float) -> list[Sample]:
         limit = max(duration_s - END_MARGIN_S, 0.0)
@@ -59,7 +59,7 @@ def uniform_sampler(fps: float) -> Sampler:
 
 
 def scene_key_sampler() -> Sampler:
-    """Só o frame do meio de cada cena."""
+    """Middle frame of each scene only."""
 
     def sample(scenes: list[SceneSpan], duration_s: float, _visual_fps: float) -> list[Sample]:
         limit = max(duration_s - END_MARGIN_S, 0.0)
@@ -73,7 +73,7 @@ def scene_key_sampler() -> Sampler:
 
 
 def hybrid_sampler(fps: float) -> Sampler:
-    """Padrão do serviço (RF-08): keyframes de cena U grade uniforme."""
+    """Service default (RF-08): scene keyframes U uniform grid."""
 
     def sample(scenes: list[SceneSpan], duration_s: float, _visual_fps: float) -> list[Sample]:
         return select_timestamps(scenes, duration_s, fps)
@@ -90,7 +90,7 @@ def e5_variants(default_fps: float) -> dict[str, Sampler]:
     }
 
 
-# ---------- execução ----------
+# ---------- execution ----------
 def _visual_settings(settings: Settings, **update: Any) -> Settings:
     return settings.model_copy(update={"asr_engine": "none", **update})
 
@@ -120,7 +120,7 @@ def run_e4(
     *,
     variants: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> ExperimentResult:
-    """``variants``: nome -> overrides do bloco ``visual`` do models.yaml (hf_id, revision...)."""
+    """``variants``: name -> overrides for the ``visual`` block of models.yaml."""
     vq = visual_queries(queries)
     base = models_for_profile(settings.profile, settings.models_yaml)["visual"]
     variants = variants or {
@@ -139,7 +139,7 @@ def run_e4(
         spec = {**base, **override}
         params[f"{name}.hf_id"] = spec["hf_id"]
         params[f"{name}.revision"] = spec.get("revision", "")
-        # os dois modelos em PyTorch (só há ONNX exportado do SigLIP 2): comparação justa
+        # both models on PyTorch (only SigLIP 2 has an ONNX export): fair comparison
         torch_only = {"embed_runtime": "torch"} if "embed_runtime" in Settings.model_fields else {}
         s = _visual_settings(settings, models_yaml=yaml_path, **torch_only)
         metrics[name] = _measure(s, work / name / "lab", videos, vq)

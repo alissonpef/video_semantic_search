@@ -1,18 +1,18 @@
-"""RNF-01/04/06: tempo de indexação, RAM/VRAM de pico e armazenamento por hora de vídeo.
+"""RNF-01/04/06: indexing time, peak RAM/VRAM, and storage per hour of video.
 
     uv run ctrlf bench index --video data/raw/aula_10min.mp4 --profile cpu --mlflow
 
-Roda o pipeline em processo, com os modelos do perfil (ou fakes se CTRLF_FAKE_MODELS=1), num
-diretório temporário. Metas [META]: index_rt_factor <= 1.0, peak_ram_mb <= 8192,
+Runs the pipeline in-process with the profile's models (or fakes if CTRLF_FAKE_MODELS=1) in a
+temporary directory. Targets [TARGET]: index_rt_factor <= 1.0, peak_ram_mb <= 8192,
 storage_mb_per_hour <= 150.
 
-Só o estágio visual_embed, PyTorch vs ONNX Runtime (A2.5/E6; exige o export ONNX):
+Visual embed stage only, PyTorch vs ONNX Runtime (A2.5/E6; requires ONNX export):
 
     uv run ctrlf bench index --stage visual_embed --runtime torch,onnx \
         --profile cpu --mlflow
 
-Sem ``--video`` usa 256 frames sintéticos determinísticos; com ``--video`` amostra ``--n-frames``
-frames uniformes do vídeo. Mede ms/imagem, paridade de cosseno e ``speedup_onnx_cpu`` [META >= 1.3].
+Without ``--video``, uses 256 deterministic synthetic frames; with ``--video``, samples
+``--n-frames`` uniform frames. Measures ms/image, cosine parity, and ``speedup_onnx_cpu`` [>= 1.3].
 """
 
 from __future__ import annotations
@@ -60,12 +60,12 @@ def bench_visual_embed(args: argparse.Namespace) -> int:
 
     runtimes = [r.strip() for r in args.runtime.split(",") if r.strip()]
     if not set(runtimes) <= {"torch", "onnx"}:
-        write_message(f"--runtime inválido: {args.runtime}", file=sys.stderr)
+        write_message(f"invalid --runtime: {args.runtime}", file=sys.stderr)
         return 2
     base = Settings(ctrlf_profile=args.profile)
     if base.fake_models:
         write_message(
-            "CTRLF_FAKE_MODELS=1: o benchmark de runtime exige modelos reais", file=sys.stderr
+            "CTRLF_FAKE_MODELS=1: runtime benchmark requires real models", file=sys.stderr
         )
         return 2
     embedders = {
@@ -78,8 +78,8 @@ def bench_visual_embed(args: argparse.Namespace) -> int:
     _write(report, args.out)
     if "speedup_onnx_cpu" in report:
         value = report["speedup_onnx_cpu"]
-        flag = "OK" if value >= SPEEDUP_TARGET else "ABAIXO DA META"
-        write_message(f"speedup_onnx_cpu: {value} (meta >= {SPEEDUP_TARGET}) {flag}")
+        flag = "OK" if value >= SPEEDUP_TARGET else "BELOW TARGET"
+        write_message(f"speedup_onnx_cpu: {value} (target >= {SPEEDUP_TARGET}) {flag}")
     for key, limit in PARITY_TARGETS.items():
         if (measurement := report.get(f"onnx.{key}")) is not None:
             write_message(
@@ -107,7 +107,7 @@ def bench_visual_embed(args: argparse.Namespace) -> int:
 
 def bench_full(args: argparse.Namespace) -> int:
     if args.video is None or not args.video.exists():
-        write_message(f"vídeo não encontrado: {args.video}", file=sys.stderr)
+        write_message(f"video not found: {args.video}", file=sys.stderr)
         return 2
     overrides: dict[str, object] = {"ctrlf_profile": args.profile, "visual_fps": args.visual_fps}
     settings = Settings(**overrides)  # type: ignore[arg-type]
@@ -116,8 +116,8 @@ def bench_full(args: argparse.Namespace) -> int:
     _write(report, args.out)
     for key, limit in TARGETS.items():
         value = report.get(key)
-        flag = "OK" if value is not None and value <= limit else "ACIMA DA META"
-        write_message(f"{key}: {value} (meta <= {limit}) {flag}")
+        flag = "OK" if value is not None and value <= limit else "ABOVE TARGET"
+        write_message(f"{key}: {value} (target <= {limit}) {flag}")
     if args.mlflow:
         import mlflow  # noqa: PLC0415
 
@@ -139,14 +139,14 @@ def bench_full(args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    ap.add_argument("--video", type=Path, default=None, help="obrigatório sem --stage")
+    ap.add_argument("--video", type=Path, default=None, help="required without --stage")
     ap.add_argument("--profile", choices=["cpu", "gpu", "gpu-small"], default="cpu")
     ap.add_argument("--visual-fps", type=float, default=None)
     ap.add_argument("--stage", choices=["visual_embed"], default=None)
-    ap.add_argument("--runtime", default="torch,onnx", help="com --stage: torch,onnx")
+    ap.add_argument("--runtime", default="torch,onnx", help="with --stage: torch,onnx")
     ap.add_argument("--n-frames", type=int, default=256)
-    ap.add_argument("--repeats", type=int, default=2, help="com --stage: melhor de N passadas")
-    ap.add_argument("--out", type=Path, default=None, help="grava o JSON de resultado")
+    ap.add_argument("--repeats", type=int, default=2, help="with --stage: best of N passes")
+    ap.add_argument("--out", type=Path, default=None, help="write result JSON to file")
     ap.add_argument("--mlflow", action="store_true")
     args = ap.parse_args(argv)
     return bench_visual_embed(args) if args.stage else bench_full(args)

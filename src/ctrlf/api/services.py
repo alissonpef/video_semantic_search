@@ -1,7 +1,7 @@
-"""Serviços da API criados sob demanda (fila, barramento, Chroma, busca).
+"""Lazily created API services (queue, event bus, Chroma, search).
 
-Criar de forma preguiçosa mantém ``/health`` e as rotas de leitura funcionando mesmo quando
-Redis ou Chroma estão fora do ar; os testes injetam fakes pelo construtor.
+Lazy creation keeps ``/health`` and read routes working even when Redis or Chroma is down;
+tests inject fakes via the constructor.
 """
 
 from __future__ import annotations
@@ -43,14 +43,14 @@ class Services:
         self._extra: dict[str, Any] = {}
 
     def get(self, name: str, factory: Callable[[], T]) -> T:
-        """Serviço extra criado sob demanda e guardado por nome (ex.: ``"vlm_chain"``)."""
+        """Extra service created on demand and cached by name (e.g., ``"vlm_chain"``)."""
         with self._lock:
             if name not in self._extra:
                 self._extra[name] = factory()
             return self._extra[name]  # type: ignore[no-any-return]
 
     def put(self, name: str, value: Any) -> None:
-        """Injeta um serviço extra (testes)."""
+        """Inject an extra service (tests)."""
         with self._lock:
             self._extra[name] = value
 
@@ -87,15 +87,15 @@ class Services:
                     self.settings,
                     self.store,
                     get_visual_text_embedder(self.settings),
-                    get_speech_embedder(self.settings, device="cpu"),  # a API usa sempre CPU
+                    get_speech_embedder(self.settings, device="cpu"),  # API always uses CPU
                 )
             return self._search
 
     def warm_up(self) -> None:
-        """Carrega os modelos de texto para que a primeira busca não pague o carregamento."""
+        """Preload text models so the first search avoids model loading latency."""
         try:
             service: Any = self.search
             service.visual_text.embed_text(["warm up"])
             service.speech.embed_queries(["warm up"])
-        except Exception:  # noqa: BLE001 - warm-up em background não deve derrubar a thread
-            log.warning("warm-up da busca falhou; o primeiro request carregará os modelos")
+        except Exception:  # noqa: BLE001 - background warm-up must not crash the thread
+            log.warning("search warm-up failed; the first request will load the models")

@@ -1,8 +1,8 @@
-"""Split 50/50 determinístico tune/test do golden set (E8, A2.7).
+"""Deterministic 50/50 tune/test split for the golden set (E8, A2.7).
 
-Dentro de cada ``type`` (visual/speech/mixed), as queries são ordenadas por
-``sha256(SALT + qid)`` e a primeira metade (arredondada para baixo) vai para ``tune``; o resto
-para ``test``. O resultado não depende da ordem do arquivo nem do ambiente.
+Within each ``type`` (visual/speech/mixed), queries are sorted by ``sha256(SALT + qid)``; the first
+half (rounded down) goes to ``tune`` and the rest to ``test``. The result does not depend on file
+order or environment.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ def split_key(qid: str) -> str:
 
 
 def assign_splits(queries: Sequence[GoldenQuery]) -> dict[str, Literal["tune", "test"]]:
-    """``qid -> "tune" | "test"`` estratificado por ``type``."""
+    """``qid -> "tune" | "test"`` stratified by ``type``."""
     by_type: dict[str, list[str]] = defaultdict(list)
     for q in queries:
         by_type[q.type].append(q.qid)
@@ -38,10 +38,10 @@ def assign_splits(queries: Sequence[GoldenQuery]) -> dict[str, Literal["tune", "
 
 
 def select_split(queries: Sequence[GoldenQuery], split: Split) -> list[GoldenQuery]:
-    """Filtra preservando a ordem original."""
+    """Filter while preserving original order."""
     if split == "all":
         return list(queries)
     if split not in SPLITS:
-        raise ValueError(f"split inválido: {split!r}")
+        raise ValueError(f"invalid split: {split!r}")
     assigned = assign_splits(queries)
     return [q for q in queries if assigned[q.qid] == split]

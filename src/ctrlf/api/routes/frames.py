@@ -23,14 +23,14 @@ def get_frame(
     conn: Annotated[sqlite3.Connection, Depends(get_db)],
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> FileResponse:
-    """Miniatura JPEG de um frame (``/frames/{frame_id}.jpg``). O caminho vem sempre do banco."""
+    """JPEG thumbnail for a frame (``/frames/{frame_id}.jpg``). Path always comes from the DB."""
     match = _FRAME_NAME.match(name)
     row = MediaRepo(conn).get_frame(match["id"]) if match else None
     path = settings.thumbs_dir / row["thumb_path"] if row else None
     if path is None or not path.is_file():
         raise AppError(
             ErrorCode.VIDEO_NOT_FOUND,
-            "Frame não encontrado.",
-            hint="Use as thumbnail_url devolvidas por /search ou /videos/{id}/scenes.",
+            "Frame not found.",
+            hint="Use the thumbnail_url values returned by /search or /videos/{id}/scenes.",
         )
     return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "max-age=3600"})

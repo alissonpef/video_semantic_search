@@ -73,7 +73,7 @@ def test_e8_recommends_update_when_test_gain_reaches_threshold() -> None:
     assert out.test_default["mrr@10"] == pytest.approx(0.50)
     assert out.delta_test_mrr == pytest.approx(0.03) and out.update_defaults
     text = recommendation(out)
-    assert "atualizar" in text and "FUSION_W_VISUAL=1.5" in text
+    assert "update defaults" in text and "FUSION_W_VISUAL=1.5" in text
     assert "FUSION_W_SPEECH_BM25=0.3" in text
 
 
@@ -82,7 +82,7 @@ def test_e8_keeps_defaults_when_gain_below_threshold() -> None:
     out = run_grid(TUNE, TEST, ev)
     assert out.delta_test_mrr == pytest.approx(0.01)
     assert out.delta_test_mrr < MIN_TEST_MRR_GAIN
-    assert not out.update_defaults and "manter os defaults" in recommendation(out)
+    assert not out.update_defaults and "keep current defaults" in recommendation(out)
 
 
 def test_e8_gain_exactly_at_threshold_updates() -> None:

@@ -361,7 +361,7 @@ def test_identify_invalid_vlm_json_falls_back_to_zeroshot(
     svc, _ = service(settings, tmp_path, vlm=FakeVLM({}, name="ollama"))
     res = svc.identify(db, IdentifyRequest(video_id=ready_video(db), t=1.0, x=0.5, y=0.5))
     assert res.vlm is None and res.final_label_pt == res.candidates[0].label_pt
-    assert any("fora do schema" in w for w in res.warnings)
+    assert any("did not match schema" in w for w in res.warnings)
 
 
 def test_identify_applies_calibration(

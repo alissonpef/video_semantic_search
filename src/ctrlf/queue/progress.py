@@ -1,4 +1,4 @@
-"""Progresso de jobs: grava no SQLite e publica eventos (pub/sub), com throttle (PRD 5.7)."""
+"""Job progress: writes to SQLite and publishes pub/sub events with throttling."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ class Subscription(Protocol):
 
 
 class InMemoryBus:
-    """Barramento em processo (testes e execução inline)."""
+    """In-process event bus (tests and inline execution)."""
 
     def __init__(self) -> None:
         self._subs: dict[str, list[queue.Queue[tuple[str, dict[str, Any]]]]] = defaultdict(list)
@@ -74,7 +74,7 @@ class InMemoryBus:
 
 
 class RedisBus:
-    """Pub/sub no canal ``job:{job_id}``; a mensagem é ``{"event": ..., "data": {...}}``."""
+    """Pub/sub on channel ``job:{job_id}``; message payload is ``{"event": ..., "data": {...}}``."""
 
     def __init__(self, redis_client: Any) -> None:
         self.redis = redis_client
@@ -82,8 +82,8 @@ class RedisBus:
     def publish(self, job_id: str, event: str, data: dict[str, Any]) -> None:
         try:
             self.redis.publish(channel(job_id), json.dumps({"event": event, "data": data}))
-        except Exception as exc:  # noqa: BLE001 - falha no Redis não interrompe o job
-            log.warning("falha ao publicar evento do job %s: %s", job_id, exc)
+        except Exception as exc:  # noqa: BLE001 - Redis failure must not interrupt the job
+            log.warning("failed to publish event for job %s: %s", job_id, exc)
 
     def subscribe(self, job_id: str) -> Subscription:
         pubsub = self.redis.pubsub(ignore_subscribe_messages=True)
@@ -105,7 +105,7 @@ class RedisBus:
 
 
 class ProgressReporter:
-    """Atualiza ``jobs`` e publica no barramento. No máximo 2 eventos/s; transições sempre."""
+    """Update ``jobs`` and publish to the bus. At most 2 events/s; transitions are always sent."""
 
     def __init__(  # noqa: PLR0913, PLR0917
         self,
@@ -167,13 +167,13 @@ class ProgressReporter:
         self._emit(0.0, message or stage.value, force=True)
 
     def update(self, stage_progress: float, message: str | None = None) -> None:
-        """Chamado pelos estágios (``ctx.progress``); respeita o throttle."""
+        """Called by stages (``ctx.progress``); respects throttling."""
         self._emit(min(max(stage_progress, 0.0), 1.0), message, force=False)
 
     def end_stage(self, stage: Stage, seconds: float) -> None:
         self.jobs.mark_stage_done(self.job_id, stage, seconds)
         self.done.append(stage)
-        self._emit(1.0, f"{stage.value} concluído", force=True)
+        self._emit(1.0, f"{stage.value} completed", force=True)
 
     def finish(self, status: JobStatus) -> None:
         if status not in TERMINAL_STATUSES:
