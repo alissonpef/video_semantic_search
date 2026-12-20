@@ -8,7 +8,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from ctrlf.schemas.common import ErrorCode, StrictModel
+from ctrlf.schemas.primitives import ErrorCode, StrictModel
 
 
 class JobStatus(StrEnum):

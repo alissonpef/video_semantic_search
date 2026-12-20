@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from ctrlf.errors import AppError
-from ctrlf.schemas.common import ErrorCode
+from ctrlf.schemas.primitives import ErrorCode
 
 PROBE_TIMEOUT_S = 60
 VFR_TOLERANCE = 0.02  # diferença relativa entre r_frame_rate e avg_frame_rate

@@ -19,7 +19,7 @@ from ctrlf.db.repo_tracks import TrackRepo
 from ctrlf.db.sqlite import connect
 from ctrlf.embed.base import SpeechEmbedder, VisualTextEmbedder
 from ctrlf.index.chroma_store import ChromaStore
-from ctrlf.schemas.common import Modality
+from ctrlf.schemas.primitives import Modality
 from ctrlf.schemas.search import FusionWeights, SearchHit, SearchMode, SearchRequest, SearchResponse
 from ctrlf.search.fusion import (
     Bucket,

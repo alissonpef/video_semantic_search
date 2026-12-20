@@ -15,8 +15,8 @@ from ctrlf.db.repo_job_control import JobControl
 from ctrlf.db.sqlite import connect
 from ctrlf.errors import AppError
 from ctrlf.pipeline.cancel import discard_derived
-from ctrlf.schemas.common import ErrorCode
 from ctrlf.schemas.jobs import JobProgress, JobStatus
+from ctrlf.schemas.primitives import ErrorCode
 from ctrlf.schemas.tasks import IndexVideoTask
 from ctrlf.schemas.videos import VideoStatus
 

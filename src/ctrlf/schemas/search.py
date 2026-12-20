@@ -6,7 +6,7 @@ from enum import StrEnum
 
 from pydantic import Field
 
-from ctrlf.schemas.common import Modality, StrictModel
+from ctrlf.schemas.primitives import Modality, StrictModel
 
 
 class SearchMode(StrEnum):

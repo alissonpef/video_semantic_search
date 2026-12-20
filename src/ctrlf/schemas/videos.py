@@ -8,7 +8,7 @@ from typing import Literal
 
 from pydantic import Field, HttpUrl
 
-from ctrlf.schemas.common import StrictModel
+from ctrlf.schemas.primitives import StrictModel
 
 
 class VideoSource(StrEnum):

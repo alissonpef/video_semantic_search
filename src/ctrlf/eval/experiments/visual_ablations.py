@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from ctrlf.config import Settings, models_for_profile
-from ctrlf.eval.experiments.common import ExperimentResult, ExperimentUnavailable
+from ctrlf.eval.experiments.harness import ExperimentResult, ExperimentUnavailable
 from ctrlf.eval.experiments.lab import Lab, LabVideo, Sampler, write_models_yaml
 from ctrlf.eval.golden import GoldenQuery
 from ctrlf.eval.metrics import evaluate, summarize

@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import Field, ValidationError, model_validator
 
-from ctrlf.schemas.common import StrictModel
+from ctrlf.schemas.primitives import StrictModel
 
 VIDEO_COLUMNS = ("video_key", "source", "ref", "license", "sha256", "duration_s")
 SOURCES = {"upload", "youtube", "pexels", "dataset", "own"}

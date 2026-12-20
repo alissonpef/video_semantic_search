@@ -11,7 +11,7 @@ from ctrlf.api.deps import get_db, get_settings
 from ctrlf.config import Settings
 from ctrlf.db.repo import MediaRepo
 from ctrlf.errors import AppError
-from ctrlf.schemas.common import ErrorCode
+from ctrlf.schemas.primitives import ErrorCode
 
 router = APIRouter(tags=["frames"])
 _FRAME_NAME = re.compile(r"^(?P<id>[A-Za-z0-9_]+)\.jpg$")

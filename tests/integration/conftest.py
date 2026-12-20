@@ -16,7 +16,7 @@ from ctrlf.embed import get_image_embedder, get_speech_embedder
 from ctrlf.index.chroma_store import ChromaStore, close_client
 from ctrlf.pipeline.stages import Models, Runtime
 from ctrlf.queue.progress import InMemoryBus
-from ctrlf.schemas.common import new_job_id, new_video_id
+from ctrlf.schemas.primitives import new_job_id, new_video_id
 from ctrlf.schemas.tasks import IndexOptions, IndexVideoTask
 from ctrlf.schemas.videos import VideoSource
 from tests.conftest import FIXTURES

@@ -18,13 +18,6 @@ import pytest
 from ctrlf.asr.base import TranscriptSegment
 from ctrlf.config import Settings, load_models_config
 from ctrlf.embed.fake import FakeImageEmbedder, FakeTextEmbedder
-from ctrlf.eval.experiments.common import (
-    ExperimentResult,
-    ExperimentUnavailable,
-    flatten,
-    log_mlflow,
-    write_result,
-)
 from ctrlf.eval.experiments.e6_onnx import cosine_parity, run_e6, spread_timestamps
 from ctrlf.eval.experiments.e7_asr import WhisperVariant, run_e7, vtt_text
 from ctrlf.eval.experiments.e9_identify import (
@@ -33,6 +26,13 @@ from ctrlf.eval.experiments.e9_identify import (
     normalize_label,
     run_e9,
     score_response,
+)
+from ctrlf.eval.experiments.harness import (
+    ExperimentResult,
+    ExperimentUnavailable,
+    flatten,
+    log_mlflow,
+    write_result,
 )
 from ctrlf.eval.experiments.lab import write_models_yaml
 from ctrlf.eval.experiments.visual_ablations import (

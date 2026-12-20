@@ -10,7 +10,7 @@ import csv
 from pathlib import Path
 
 from ctrlf.embed.base import ImageEmbedder, VisualTextEmbedder
-from ctrlf.eval.experiments.common import ExperimentResult, ExperimentUnavailable
+from ctrlf.eval.experiments.harness import ExperimentResult, ExperimentUnavailable
 from ctrlf.eval.qvh import (
     CLIP_S,
     SMOOTH_WINDOW,

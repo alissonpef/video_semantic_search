@@ -20,8 +20,8 @@ from ctrlf.db.sqlite import open_database
 from ctrlf.eval.metrics import percentile
 from ctrlf.pipeline.index_video import execute
 from ctrlf.pipeline.stages import Models, Runtime
-from ctrlf.schemas.common import new_job_id, new_video_id
 from ctrlf.schemas.jobs import JobStatus, Stage
+from ctrlf.schemas.primitives import new_job_id, new_video_id
 from ctrlf.schemas.tasks import IndexOptions, IndexVideoTask
 from ctrlf.schemas.videos import VideoSource
 

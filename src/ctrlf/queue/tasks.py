@@ -16,8 +16,8 @@ from ctrlf.index.chroma_store import ChromaStore, make_client
 from ctrlf.pipeline.index_video import execute
 from ctrlf.pipeline.stages import Models, Runtime
 from ctrlf.queue.progress import EventBus, RedisBus
-from ctrlf.schemas.common import ErrorCode
 from ctrlf.schemas.jobs import JobError, JobStatus, Stage
+from ctrlf.schemas.primitives import ErrorCode
 from ctrlf.schemas.tasks import ChaptersTask, IndexVideoTask
 from ctrlf.schemas.videos import VideoStatus
 

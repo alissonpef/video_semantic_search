@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ctrlf.config import Settings
-from ctrlf.eval.experiments.common import ExperimentResult
+from ctrlf.eval.experiments.harness import ExperimentResult
 from ctrlf.eval.experiments.split import select_split
 from ctrlf.eval.golden import GoldenQuery
 from ctrlf.eval.metrics import evaluate, summarize

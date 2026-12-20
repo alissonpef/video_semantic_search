@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlparse
 
 from ctrlf.config import Settings
 from ctrlf.errors import AppError
-from ctrlf.schemas.common import ErrorCode
+from ctrlf.schemas.primitives import ErrorCode
 
 log = logging.getLogger(__name__)
 

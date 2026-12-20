@@ -35,7 +35,7 @@ log = logging.getLogger("run_experiments")
 
 
 def _golden(args: argparse.Namespace):  # type: ignore[no-untyped-def]
-    from ctrlf.eval.experiments.common import ExperimentUnavailable
+    from ctrlf.eval.experiments.harness import ExperimentUnavailable
     from ctrlf.eval.golden import load_queries
 
     if not args.golden.exists() or not (queries := load_queries(args.golden)):
@@ -46,7 +46,7 @@ def _golden(args: argparse.Namespace):  # type: ignore[no-untyped-def]
 
 
 def _library(args: argparse.Namespace, command: str):  # type: ignore[no-untyped-def]
-    from ctrlf.eval.experiments.common import ExperimentUnavailable
+    from ctrlf.eval.experiments.harness import ExperimentUnavailable
     from ctrlf.eval.experiments.lab import library
     from ctrlf.eval.golden import read_videos
 
@@ -69,7 +69,7 @@ def _settings() -> Settings:
 
 # ---------- runners ----------
 def run_e4(args: argparse.Namespace):  # type: ignore[no-untyped-def]
-    from ctrlf.eval.experiments.common import ExperimentUnavailable
+    from ctrlf.eval.experiments.harness import ExperimentUnavailable
     from ctrlf.eval.experiments.visual_ablations import E4_COMMAND, run_e4
 
     queries, videos, settings = _golden(args), _library(args, E4_COMMAND), _settings()
@@ -120,8 +120,8 @@ def run_e6(args: argparse.Namespace):  # type: ignore[no-untyped-def]
 
 
 def run_e7(args: argparse.Namespace):  # type: ignore[no-untyped-def]
-    from ctrlf.eval.experiments.common import ExperimentUnavailable
     from ctrlf.eval.experiments.e7_asr import E7_COMMAND, run_e7
+    from ctrlf.eval.experiments.harness import ExperimentUnavailable
 
     if args.audio is None or args.ref is None or not args.ref.exists():
         raise ExperimentUnavailable("faltam --audio e/ou --ref (transcrição manual)", E7_COMMAND)
@@ -131,7 +131,7 @@ def run_e7(args: argparse.Namespace):  # type: ignore[no-untyped-def]
 def _client(args: argparse.Namespace):  # type: ignore[no-untyped-def]
     import httpx
 
-    from ctrlf.eval.experiments.common import ExperimentUnavailable
+    from ctrlf.eval.experiments.harness import ExperimentUnavailable
     from ctrlf.eval.experiments.http import API_COMMAND_HINT
 
     client = httpx.Client(base_url=args.api, timeout=120)
@@ -146,8 +146,8 @@ def _client(args: argparse.Namespace):  # type: ignore[no-untyped-def]
 
 
 def run_e8(args: argparse.Namespace):  # type: ignore[no-untyped-def]
-    from ctrlf.eval.experiments.common import ExperimentUnavailable
     from ctrlf.eval.experiments.e8_weights import evaluator_from_searcher, run_e8
+    from ctrlf.eval.experiments.harness import ExperimentUnavailable
     from ctrlf.eval.experiments.http import http_searcher, missing_videos, video_map
 
     queries = _golden(args)
@@ -179,8 +179,8 @@ def run_e9(args: argparse.Namespace):  # type: ignore[no-untyped-def]
 def run_e10(args: argparse.Namespace):  # type: ignore[no-untyped-def]
     from ctrlf.config import models_for_profile
     from ctrlf.embed import get_image_embedder, get_visual_text_embedder
-    from ctrlf.eval.experiments.common import ExperimentUnavailable
     from ctrlf.eval.experiments.e10_qvh import E10_COMMAND, run_e10
+    from ctrlf.eval.experiments.harness import ExperimentUnavailable
     from ctrlf.eval.qvh import LocalVideoFrames
 
     if not args.videos_dir.is_dir():
@@ -261,7 +261,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    from ctrlf.eval.experiments.common import ExperimentUnavailable, log_mlflow, write_result
+    from ctrlf.eval.experiments.harness import ExperimentUnavailable, log_mlflow, write_result
 
     args = build_parser().parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")

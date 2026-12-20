@@ -11,7 +11,7 @@ from typing import BinaryIO
 
 from ctrlf.errors import AppError
 from ctrlf.ingest.probe import ProbeResult, probe
-from ctrlf.schemas.common import ErrorCode
+from ctrlf.schemas.primitives import ErrorCode
 
 ALLOWED_SUFFIXES = (".mp4", ".mov", ".mkv")
 CHUNK_BYTES = 1 << 20

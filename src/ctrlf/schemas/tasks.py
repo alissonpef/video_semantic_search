@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from ctrlf.schemas.common import StrictModel
+from ctrlf.schemas.primitives import StrictModel
 from ctrlf.schemas.videos import VideoSource
 
 

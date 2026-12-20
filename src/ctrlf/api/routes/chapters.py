@@ -20,8 +20,8 @@ from ctrlf.schemas.chapters import (
     RegenerateChaptersRequest,
     RegenerateChaptersResponse,
 )
-from ctrlf.schemas.common import ErrorCode, new_job_id
 from ctrlf.schemas.jobs import JobError, JobStatus, Stage
+from ctrlf.schemas.primitives import ErrorCode, new_job_id
 from ctrlf.schemas.tasks import ChaptersTask
 from ctrlf.schemas.videos import VideoStatus
 

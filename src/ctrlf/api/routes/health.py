@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from ctrlf import __version__
 from ctrlf.api import deps
 from ctrlf.config import Settings
-from ctrlf.schemas.common import HealthResponse
+from ctrlf.schemas.primitives import HealthResponse
 
 router = APIRouter(tags=["health"])
 

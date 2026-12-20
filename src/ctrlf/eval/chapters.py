@@ -14,7 +14,7 @@ from pathlib import Path
 
 from pydantic import Field, field_validator
 
-from ctrlf.schemas.common import StrictModel
+from ctrlf.schemas.primitives import StrictModel
 
 TOLERANCE_S = 5.0
 

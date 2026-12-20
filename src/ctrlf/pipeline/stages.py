@@ -29,8 +29,8 @@ from ctrlf.index.chroma_store import ChromaStore
 from ctrlf.ingest.probe import probe
 from ctrlf.ingest.youtube import download_youtube
 from ctrlf.queue.progress import EventBus, ProgressReporter
-from ctrlf.schemas.common import ErrorCode, frame_id, scene_id, seg_id
 from ctrlf.schemas.jobs import Stage
+from ctrlf.schemas.primitives import ErrorCode, frame_id, scene_id, seg_id
 from ctrlf.schemas.tasks import IndexVideoTask
 from ctrlf.schemas.videos import VideoSource, VideoStatus
 from ctrlf.video.decode import VideoReader, bgr_to_rgb, normalize_to_cfr, save_thumbnail

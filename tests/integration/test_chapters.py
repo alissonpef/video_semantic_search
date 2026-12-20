@@ -25,8 +25,8 @@ from ctrlf.pipeline.index_video import execute
 from ctrlf.pipeline.stage_chapters import execute_chapters, generate_chapters, make_chain
 from ctrlf.pipeline.stages import Runtime
 from ctrlf.queue.client import InlineQueue
-from ctrlf.schemas.common import new_job_id, new_video_id, scene_id
 from ctrlf.schemas.jobs import JobStatus, Stage
+from ctrlf.schemas.primitives import new_job_id, new_video_id, scene_id
 from ctrlf.schemas.tasks import ChaptersTask, IndexVideoTask
 from ctrlf.schemas.videos import VideoSource, VideoStatus
 from tests.integration.conftest import enqueue

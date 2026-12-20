@@ -18,8 +18,8 @@ from ctrlf.pipeline import stages
 from ctrlf.pipeline.index_video import execute
 from ctrlf.pipeline.stages import Models, Runtime
 from ctrlf.queue.progress import InMemoryBus
-from ctrlf.schemas.common import ErrorCode
 from ctrlf.schemas.jobs import JobStatus, Stage
+from ctrlf.schemas.primitives import ErrorCode
 from ctrlf.schemas.videos import VideoStatus
 from tests.integration.conftest import VIDEO, enqueue
 

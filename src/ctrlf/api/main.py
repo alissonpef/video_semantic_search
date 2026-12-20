@@ -25,7 +25,7 @@ from ctrlf.config import Settings, get_settings
 from ctrlf.db.sqlite import open_database
 from ctrlf.errors import AppError
 from ctrlf.logging import configure_logging
-from ctrlf.schemas.common import ErrorCode
+from ctrlf.schemas.primitives import ErrorCode
 
 log = logging.getLogger(__name__)
 _BUNDLED_UI = Path(__file__).resolve().parents[1] / "ui" / "dist"

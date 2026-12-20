@@ -16,13 +16,13 @@ from ctrlf.db.repo_identify import IdentificationRepo
 from ctrlf.detect import get_detector
 from ctrlf.errors import AppError
 from ctrlf.observability import app_metrics
-from ctrlf.schemas.common import ErrorCode
 from ctrlf.schemas.identify import (
     IdentifyFeedback,
     IdentifyFeedbackResponse,
     IdentifyRequest,
     IdentifyResponse,
 )
+from ctrlf.schemas.primitives import ErrorCode
 from ctrlf.vlm import get_vlm_chain
 from ctrlf.vlm.identify import IdentifyService, build_identify_service, crop_path
 

@@ -9,7 +9,7 @@ from typing import Any
 from ctrlf.db.repo import MediaRepo, VideoRepo
 from ctrlf.errors import AppError
 from ctrlf.index.chroma_store import ChromaStore
-from ctrlf.schemas.common import ErrorCode, scene_id
+from ctrlf.schemas.primitives import ErrorCode, scene_id
 from ctrlf.schemas.similar import SimilarHit, SimilarRequest, SimilarResponse
 
 log = logging.getLogger(__name__)

@@ -149,7 +149,7 @@ class Lab:
     def index(self, videos: Sequence[LabVideo], sampler: Sampler | None = None) -> IndexStats:
         from ctrlf.db.repo import JobRepo, VideoRepo
         from ctrlf.pipeline.index_video import execute
-        from ctrlf.schemas.common import new_job_id, new_video_id
+        from ctrlf.schemas.primitives import new_job_id, new_video_id
         from ctrlf.schemas.videos import VideoSource
 
         s = self.settings

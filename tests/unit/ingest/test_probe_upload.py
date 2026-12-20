@@ -9,7 +9,7 @@ import pytest
 from ctrlf.errors import AppError
 from ctrlf.ingest.probe import _rate, parse_probe, probe
 from ctrlf.ingest.upload import store_stream, suffix_of, validate_media
-from ctrlf.schemas.common import ErrorCode
+from ctrlf.schemas.primitives import ErrorCode
 from tests.conftest import FIXTURES
 
 VIDEO = FIXTURES / "sample_3scenes.mp4"

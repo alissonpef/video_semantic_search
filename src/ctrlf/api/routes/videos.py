@@ -19,8 +19,8 @@ from ctrlf.errors import AppError
 from ctrlf.ingest.files import remove_video_files
 from ctrlf.ingest.upload import store_stream, suffix_of, validate_media
 from ctrlf.ingest.youtube import parse_youtube_url
-from ctrlf.schemas.common import ErrorCode, new_job_id, new_video_id
 from ctrlf.schemas.jobs import JobStatus
+from ctrlf.schemas.primitives import ErrorCode, new_job_id, new_video_id
 from ctrlf.schemas.tasks import IndexOptions, IndexVideoTask
 from ctrlf.schemas.videos import (
     IngestResponse,

@@ -11,7 +11,7 @@ from ctrlf.api.deps import get_db
 from ctrlf.db.repo import VideoRepo
 from ctrlf.db.repo_tracks import TrackRepo
 from ctrlf.errors import AppError
-from ctrlf.schemas.common import ErrorCode
+from ctrlf.schemas.primitives import ErrorCode
 
 router = APIRouter(tags=["videos"])
 DbDep = Annotated[sqlite3.Connection, Depends(get_db)]

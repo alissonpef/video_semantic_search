@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pydantic import Field
 
-from ctrlf.schemas.common import StrictModel
+from ctrlf.schemas.primitives import StrictModel
 
 
 class SimilarRequest(StrictModel):

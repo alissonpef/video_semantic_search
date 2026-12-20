@@ -21,7 +21,7 @@ from typing import Any
 
 import httpx
 
-from ctrlf.eval.experiments.common import ExperimentResult, ExperimentUnavailable
+from ctrlf.eval.experiments.harness import ExperimentResult, ExperimentUnavailable
 from ctrlf.eval.experiments.http import video_map
 from ctrlf.eval.metrics import expected_calibration_error, percentile
 

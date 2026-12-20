@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from ctrlf.asr.base import ASR
-from ctrlf.eval.experiments.common import ExperimentResult, ExperimentUnavailable
+from ctrlf.eval.experiments.harness import ExperimentResult, ExperimentUnavailable
 from ctrlf.eval.metrics import normalize_transcript, word_error_rate
 
 log = logging.getLogger(__name__)

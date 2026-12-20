@@ -21,8 +21,8 @@ from ctrlf.pipeline.stages import (
     run_transcribe,
 )
 from ctrlf.queue.progress import ProgressReporter
-from ctrlf.schemas.common import new_job_id, new_video_id
 from ctrlf.schemas.jobs import Stage
+from ctrlf.schemas.primitives import new_job_id, new_video_id
 from ctrlf.schemas.tasks import IndexOptions, IndexVideoTask
 from ctrlf.schemas.videos import VideoSource
 from tests.conftest import FIXTURES

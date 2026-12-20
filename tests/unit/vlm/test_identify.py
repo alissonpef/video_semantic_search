@@ -19,8 +19,8 @@ from ctrlf.detect.fake import FakeDetector
 from ctrlf.embed.base import l2_normalize
 from ctrlf.errors import AppError
 from ctrlf.eval.calibration import IsotonicCalibrator
-from ctrlf.schemas.common import ErrorCode, new_video_id
 from ctrlf.schemas.identify import Candidate, IdentifyRequest
+from ctrlf.schemas.primitives import ErrorCode, new_video_id
 from ctrlf.schemas.videos import VideoSource, VideoStatus
 from ctrlf.vlm import get_vlm_chain
 from ctrlf.vlm.fake import FakeVLM

@@ -25,8 +25,8 @@ from ctrlf.pipeline.stages import (
     active_stages,
 )
 from ctrlf.queue.progress import ProgressReporter
-from ctrlf.schemas.common import ErrorCode
 from ctrlf.schemas.jobs import JobError, JobStatus, Stage
+from ctrlf.schemas.primitives import ErrorCode
 from ctrlf.schemas.tasks import IndexVideoTask
 from ctrlf.schemas.videos import VideoStatus
 

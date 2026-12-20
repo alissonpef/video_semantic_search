@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from ctrlf.schemas.common import ErrorCode
 from ctrlf.schemas.jobs import (
     STAGE_WEIGHTS,
     JobError,
@@ -17,6 +16,7 @@ from ctrlf.schemas.jobs import (
     JobStatus,
     Stage,
 )
+from ctrlf.schemas.primitives import ErrorCode
 from ctrlf.schemas.videos import VideoOut, VideoSource, VideoStatus
 
 

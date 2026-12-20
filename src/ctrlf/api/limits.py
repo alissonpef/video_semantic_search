@@ -10,7 +10,7 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from ctrlf.errors import AppError
-from ctrlf.schemas.common import ErrorCode
+from ctrlf.schemas.primitives import ErrorCode
 
 UPLOAD_PATH = "/videos/upload"
 MULTIPART_SLACK_BYTES = 1 << 20  # boundaries, cabeçalhos das partes e o campo "options"

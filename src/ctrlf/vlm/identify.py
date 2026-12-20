@@ -27,7 +27,6 @@ from ctrlf.db.repo import VideoRepo
 from ctrlf.db.repo_identify import IdentificationRepo
 from ctrlf.detect.base import Detection, Detector
 from ctrlf.errors import AppError
-from ctrlf.schemas.common import ErrorCode
 from ctrlf.schemas.identify import (
     BBox,
     Candidate,
@@ -36,6 +35,7 @@ from ctrlf.schemas.identify import (
     SearchLink,
     VLMVerdict,
 )
+from ctrlf.schemas.primitives import ErrorCode
 from ctrlf.schemas.videos import VideoStatus
 from ctrlf.video.decode import VideoReader, bgr_to_rgb
 from ctrlf.vlm.base import VLMError

@@ -23,7 +23,7 @@ from ctrlf.embed.base import VISUAL_DIM, l2_normalize
 from ctrlf.embed.hub import prefer_local
 from ctrlf.embed.siglip_torch import TEXT_MAX_LENGTH, _as_tensor, _batches
 from ctrlf.errors import AppError
-from ctrlf.schemas.common import ErrorCode
+from ctrlf.schemas.primitives import ErrorCode
 
 log = logging.getLogger(__name__)
 

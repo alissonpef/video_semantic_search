@@ -10,8 +10,8 @@ import numpy as np
 import pytest
 
 from ctrlf.embed.fake import FakeImageEmbedder, FakeTextEmbedder
-from ctrlf.eval.experiments.common import ExperimentUnavailable
 from ctrlf.eval.experiments.e10_qvh import run_e10
+from ctrlf.eval.experiments.harness import ExperimentUnavailable
 from ctrlf.eval.metrics import r1_at_iou, temporal_iou
 from ctrlf.eval.qvh import (
     QVHQuery,

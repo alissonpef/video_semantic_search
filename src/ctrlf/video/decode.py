@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 
 from ctrlf.errors import AppError
-from ctrlf.schemas.common import ErrorCode
+from ctrlf.schemas.primitives import ErrorCode
 
 THUMB_WIDTH = 320
 THUMB_QUALITY = 80

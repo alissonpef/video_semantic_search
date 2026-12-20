@@ -14,8 +14,8 @@ from ctrlf.db.repo import VideoRepo
 from ctrlf.db.repo_identify import IdentificationRepo
 from ctrlf.db.sqlite import open_database
 from ctrlf.pipeline.stages import Runtime
-from ctrlf.schemas.common import new_video_id
 from ctrlf.schemas.identify import IdentifyResponse
+from ctrlf.schemas.primitives import new_video_id
 from ctrlf.schemas.videos import VideoSource, VideoStatus
 from tests.integration.conftest import VIDEO
 

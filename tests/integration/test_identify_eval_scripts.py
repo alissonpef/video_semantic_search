@@ -18,7 +18,7 @@ from ctrlf.db.repo import VideoRepo
 from ctrlf.db.sqlite import open_database
 from ctrlf.eval.calibration import JSON_NAME, PKL_NAME, load_calibrator, load_crops_gt
 from ctrlf.pipeline.stages import Runtime
-from ctrlf.schemas.common import new_video_id
+from ctrlf.schemas.primitives import new_video_id
 from ctrlf.schemas.videos import VideoSource, VideoStatus
 from tests.integration.conftest import VIDEO
 

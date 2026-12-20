@@ -12,7 +12,7 @@ from ctrlf.db.repo import VideoRepo
 from ctrlf.embed import get_speech_embedder, get_visual_text_embedder
 from ctrlf.pipeline.index_video import execute
 from ctrlf.pipeline.stages import Runtime
-from ctrlf.schemas.common import Modality
+from ctrlf.schemas.primitives import Modality
 from ctrlf.schemas.search import FusionWeights, SearchMode, SearchRequest
 from ctrlf.search.service import SearchService
 from tests.integration.conftest import enqueue

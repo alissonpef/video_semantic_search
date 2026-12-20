@@ -12,8 +12,8 @@ from ctrlf.db.repo import (
     VideoRepo,
     global_progress,
 )
-from ctrlf.schemas.common import ErrorCode, frame_id, new_job_id, new_video_id, scene_id, seg_id
 from ctrlf.schemas.jobs import JobError, JobStatus, Stage
+from ctrlf.schemas.primitives import ErrorCode, frame_id, new_job_id, new_video_id, scene_id, seg_id
 from ctrlf.schemas.videos import VideoSource, VideoStatus
 
 

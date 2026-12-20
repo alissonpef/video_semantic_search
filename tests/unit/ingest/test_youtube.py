@@ -14,7 +14,7 @@ from ctrlf.ingest.youtube import (
     download_youtube,
     parse_youtube_url,
 )
-from ctrlf.schemas.common import ErrorCode
+from ctrlf.schemas.primitives import ErrorCode
 
 URL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 

@@ -339,8 +339,8 @@ def main(argv: list[str] | None = None) -> int:
             ingest(client, read_videos(args.videos), args.raw_dir)
         try:
             if args.grid:
-                from ctrlf.eval.experiments.common import log_mlflow as log_experiment
-                from ctrlf.eval.experiments.common import write_result
+                from ctrlf.eval.experiments.harness import log_mlflow as log_experiment
+                from ctrlf.eval.experiments.harness import write_result
 
                 result = run_grid(client, queries, args.top_k)
                 result.params["golden"] = args.golden.name

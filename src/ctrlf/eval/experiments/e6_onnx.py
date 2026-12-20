@@ -17,7 +17,7 @@ import numpy as np
 
 from ctrlf.config import Settings
 from ctrlf.embed.base import ImageEmbedder, VisualTextEmbedder
-from ctrlf.eval.experiments.common import ExperimentResult, ExperimentUnavailable
+from ctrlf.eval.experiments.harness import ExperimentResult, ExperimentUnavailable
 from ctrlf.eval.experiments.lab import Lab, LabVideo, write_models_yaml
 from ctrlf.eval.golden import GoldenQuery
 from ctrlf.eval.metrics import evaluate, summarize

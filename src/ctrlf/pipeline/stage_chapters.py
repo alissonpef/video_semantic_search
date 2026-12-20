@@ -19,8 +19,8 @@ from ctrlf.db.repo_job_control import JobControl
 from ctrlf.errors import AppError
 from ctrlf.index.chroma_store import ChromaStore
 from ctrlf.queue.progress import ProgressReporter
-from ctrlf.schemas.common import ErrorCode, scene_id
 from ctrlf.schemas.jobs import JobError, JobStatus, Stage
+from ctrlf.schemas.primitives import ErrorCode, scene_id
 from ctrlf.schemas.tasks import ChaptersTask
 
 if TYPE_CHECKING:

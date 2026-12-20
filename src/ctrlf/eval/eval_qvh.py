@@ -17,8 +17,8 @@ from pathlib import Path
 
 from ctrlf.cli_output import write_message
 from ctrlf.config import Settings, models_for_profile
-from ctrlf.eval.experiments.common import ExperimentUnavailable, log_mlflow, write_result
 from ctrlf.eval.experiments.e10_qvh import run_e10
+from ctrlf.eval.experiments.harness import ExperimentUnavailable, log_mlflow, write_result
 from ctrlf.eval.qvh import LocalVideoFrames, load_annotations, make_subset
 
 ROOT = Path.cwd()

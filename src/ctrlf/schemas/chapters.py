@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from ctrlf.schemas.common import StrictModel
+from ctrlf.schemas.primitives import StrictModel
 
 ProviderName = Literal["ollama", "gemini", "none"]
 ChapterSource = Literal["llm:ollama", "llm:gemini", "heuristic"]

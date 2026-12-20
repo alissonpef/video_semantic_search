@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ctrlf.schemas.common import ErrorBody, ErrorCode, ErrorResponse
+from ctrlf.schemas.primitives import ErrorBody, ErrorCode, ErrorResponse
 
 HTTP_STATUS: dict[ErrorCode, int] = {
     ErrorCode.UNSUPPORTED_MEDIA: 415,
