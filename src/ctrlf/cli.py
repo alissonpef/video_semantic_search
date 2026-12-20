@@ -49,10 +49,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if group == "dev":
         if len(args) > 1 and args[1] == "frontend":
-            from ctrlf.tools.frontend import main as frontend_main
+            from ctrlf.tools.frontend import main as frontend_main  # noqa: PLC0415
 
             return frontend_main(args[2:])
-        from ctrlf.tools.compose import main as compose_main
+        from ctrlf.tools.compose import main as compose_main  # noqa: PLC0415
 
         return compose_main(args[1:])
     commands = _COMMANDS[group]

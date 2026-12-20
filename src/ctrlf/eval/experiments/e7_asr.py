@@ -68,7 +68,7 @@ def vtt_text(text: str) -> str:
 
 def cuda_available() -> bool:
     try:
-        import torch
+        import torch  # noqa: PLC0415
     except ImportError:  # pragma: no cover
         return False
     return bool(torch.cuda.is_available())
@@ -78,7 +78,7 @@ AsrFactory = Callable[[WhisperVariant], ASR]
 
 
 def whisper_factory(variant: WhisperVariant) -> ASR:
-    from ctrlf.asr.faster_whisper_asr import FasterWhisperASR
+    from ctrlf.asr.faster_whisper_asr import FasterWhisperASR  # noqa: PLC0415
 
     return FasterWhisperASR(variant.model, variant.compute_type, variant.device)
 

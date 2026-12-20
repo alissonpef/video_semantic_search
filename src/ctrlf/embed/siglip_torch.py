@@ -50,8 +50,8 @@ class SiglipTorchEmbedder:
     def _load(self) -> None:
         if self._model is not None:
             return
-        import torch
-        from transformers import AutoModel, AutoProcessor
+        import torch  # noqa: PLC0415
+        from transformers import AutoModel, AutoProcessor  # noqa: PLC0415
 
         log.info("carregando %s@%s em %s", self.hf_id, self.revision[:8], self.device)
         kwargs: dict[str, Any] = {"revision": self.revision}
@@ -67,8 +67,8 @@ class SiglipTorchEmbedder:
         return l2_normalize(tensor.detach().float().cpu().numpy())
 
     def embed_images(self, frames_rgb: Sequence[np.ndarray]) -> np.ndarray:
-        import torch
-        from PIL import Image
+        import torch  # noqa: PLC0415
+        from PIL import Image  # noqa: PLC0415
 
         self._load()
         chunks = []
@@ -82,7 +82,7 @@ class SiglipTorchEmbedder:
         return np.concatenate(chunks) if chunks else np.zeros((0, self.dim), dtype=np.float32)
 
     def embed_text(self, texts: Sequence[str]) -> np.ndarray:
-        import torch
+        import torch  # noqa: PLC0415
 
         self._load()
         chunks = []
@@ -104,7 +104,7 @@ class SiglipTorchEmbedder:
         self._processor = None
         gc.collect()
         try:
-            import torch
+            import torch  # noqa: PLC0415
 
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()

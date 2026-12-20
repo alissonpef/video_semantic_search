@@ -118,7 +118,7 @@ def calibrate(pairs: list[tuple[float, bool]], out_dir: Path) -> dict[str, Any]:
 
 
 def log_mlflow(report: dict[str, Any], args: argparse.Namespace, results_path: Path) -> None:
-    import mlflow
+    import mlflow  # noqa: PLC0415
 
     mlflow.set_experiment("identify-eval")
     with mlflow.start_run(run_name=f"identify-{int(time.time())}"):

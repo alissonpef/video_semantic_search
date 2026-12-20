@@ -85,7 +85,7 @@ def write_result(result: ExperimentResult, out_dir: Path) -> Path:
 
 def log_mlflow(result: ExperimentResult, json_path: Path | None = None) -> None:
     """Registra params/métricas/artefatos. Import tardio: o MLflow é opcional (``--mlflow``)."""
-    import mlflow
+    import mlflow  # noqa: PLC0415
 
     mlflow.set_experiment(result.mlflow_experiment)
     with mlflow.start_run(run_name=f"{result.name}-{int(time.time())}"):

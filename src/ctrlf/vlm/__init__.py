@@ -26,7 +26,7 @@ __all__ = [
 
 def default_limiter(settings: Settings) -> RateLimiter:
     """Redis compartilhado (API + worker) e contadores em ``vlm_usage``; em memória no modo fake."""
-    from ctrlf.db.repo_identify import VlmUsageRepo
+    from ctrlf.db.repo_identify import VlmUsageRepo  # noqa: PLC0415
 
     if not (settings.sqlite_path is not None):
         raise ValueError("SQLite path must be configured")
@@ -41,8 +41,8 @@ def default_limiter(settings: Settings) -> RateLimiter:
 
 def _real_providers(settings: Settings, limiter: RateLimiter) -> dict[str, Any]:
     """Fábricas preguiçosas: o Gemini só é instanciado se a cadeia chegar nele."""
-    from ctrlf.vlm.gemini import GeminiVLM
-    from ctrlf.vlm.ollama import OllamaVLM
+    from ctrlf.vlm.gemini import GeminiVLM  # noqa: PLC0415
+    from ctrlf.vlm.ollama import OllamaVLM  # noqa: PLC0415
 
     if not (settings.ollama_vlm_model is not None):
         raise ValueError("Ollama model must be configured")

@@ -22,28 +22,28 @@ if TYPE_CHECKING:
 
 
 def _slug(hf_id: str) -> str:
-    from ctrlf.index.collections import slugify
+    from ctrlf.index.collections import slugify  # noqa: PLC0415
 
     return MODEL_SLUGS.get(hf_id) or slugify(hf_id)
 
 
 @lru_cache(maxsize=4)
 def _siglip(hf_id: str, revision: str, device: str, dtype: str | None) -> SiglipTorchEmbedder:
-    from ctrlf.embed.siglip_torch import SiglipTorchEmbedder
+    from ctrlf.embed.siglip_torch import SiglipTorchEmbedder  # noqa: PLC0415
 
     return SiglipTorchEmbedder(hf_id, revision, _slug(hf_id), device=device, dtype=dtype)
 
 
 @lru_cache(maxsize=4)
 def _e5(hf_id: str, revision: str, device: str) -> SpeechEmbedder:
-    from ctrlf.embed.e5 import E5Embedder
+    from ctrlf.embed.e5 import E5Embedder  # noqa: PLC0415
 
     return E5Embedder(hf_id, revision, _slug(hf_id), device=device)
 
 
 @lru_cache(maxsize=4)
 def _siglip_onnx(hf_id: str, revision: str, onnx_dir: str, device: str) -> SiglipOnnxEmbedder:
-    from ctrlf.embed.siglip_onnx import SiglipOnnxEmbedder
+    from ctrlf.embed.siglip_onnx import SiglipOnnxEmbedder  # noqa: PLC0415
 
     return SiglipOnnxEmbedder(hf_id, revision, _slug(hf_id), onnx_dir, device=device)
 

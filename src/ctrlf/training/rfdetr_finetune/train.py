@@ -55,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     write_message(f"dataset {fmt}: {args.dataset}")
     if args.check:
         return 0
-    from rfdetr import RFDETRNano
+    from rfdetr import RFDETRNano  # noqa: PLC0415
 
     model = RFDETRNano()
     model.train(

@@ -48,7 +48,7 @@ class Tracker:
         minimum_consecutive_frames: int = MINIMUM_CONSECUTIVE_FRAMES,
         minimum_iou_threshold: float = MINIMUM_IOU_THRESHOLD,
     ) -> None:
-        from trackers import ByteTrackTracker
+        from trackers import ByteTrackTracker  # noqa: PLC0415
 
         self.minimum_consecutive_frames = minimum_consecutive_frames
         self._bt = ByteTrackTracker(
@@ -76,7 +76,7 @@ class Tracker:
         return self._classes[name]
 
     def _to_sv(self, dets: Sequence[Detection]):  # type: ignore[no-untyped-def]
-        import supervision as sv
+        import supervision as sv  # noqa: PLC0415
 
         if not dets:
             return sv.Detections.empty()

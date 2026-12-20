@@ -30,7 +30,7 @@ class E5Embedder:
     def _load(self) -> None:
         if self._model is not None:
             return
-        from transformers import AutoModel, AutoTokenizer
+        from transformers import AutoModel, AutoTokenizer  # noqa: PLC0415
 
         log.info("carregando %s@%s em %s", self.hf_id, self.revision[:8], self.device)
         self._tokenizer = prefer_local(
@@ -40,7 +40,7 @@ class E5Embedder:
         self._model = self._model.to(self.device).eval()
 
     def _embed(self, prefixed: Sequence[str]) -> np.ndarray:
-        import torch
+        import torch  # noqa: PLC0415
 
         self._load()
         out = []

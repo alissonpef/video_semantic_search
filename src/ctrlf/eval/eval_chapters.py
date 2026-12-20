@@ -98,7 +98,7 @@ def _write_report(
     write_message(json.dumps(summary, indent=2))
     write_message(f"f1_at_5s = {summary['f1_at_5s']:.3f} (meta [META] >= 0.50)")
     if args.mlflow:
-        import mlflow
+        import mlflow  # noqa: PLC0415
 
         mlflow.set_experiment("chapters-eval")
         with mlflow.start_run(run_name=f"chapters-{int(time.time())}"):

@@ -10,7 +10,7 @@ from ctrlf.detect.fake import FakeDetector
 def get_detector(settings: Settings) -> Detector:
     if settings.fake_models:
         return FakeDetector()
-    from ctrlf.detect.rfdetr_detector import (
+    from ctrlf.detect.rfdetr_detector import (  # noqa: PLC0415
         RFDETRDetector,
     )  # import tardio: torch/rfdetr são pesados
 

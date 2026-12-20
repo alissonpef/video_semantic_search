@@ -11,7 +11,7 @@ from ctrlf.config import Settings
 
 @lru_cache(maxsize=2)
 def _whisper(name: str, compute_type: str, device: str) -> ASR:
-    from ctrlf.asr.faster_whisper_asr import FasterWhisperASR
+    from ctrlf.asr.faster_whisper_asr import FasterWhisperASR  # noqa: PLC0415
 
     return FasterWhisperASR(name, compute_type, device)
 

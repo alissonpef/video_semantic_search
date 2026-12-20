@@ -35,13 +35,13 @@ class RqQueue:
         self.redis_url = redis_url
 
     def _queue(self, name: str) -> Any:
-        from redis import Redis
-        from rq import Queue
+        from redis import Redis  # noqa: PLC0415
+        from rq import Queue  # noqa: PLC0415
 
         return Queue(name, connection=Redis.from_url(self.redis_url))
 
     def enqueue_index(self, task: IndexVideoTask) -> str:
-        from rq import Callback
+        from rq import Callback  # noqa: PLC0415
 
         rq_id = f"{task.job_id}-{uuid.uuid4().hex[:6]}"  # um id por tentativa (retry reenfileira)
         job = self._queue("index").enqueue(
@@ -58,9 +58,9 @@ class RqQueue:
 
     def cancel(self, rq_job_id: str) -> bool:
         """Remove da fila um job ainda não iniciado (RF-27). Iniciado/inexistente: False."""
-        from redis import Redis
-        from rq.exceptions import InvalidJobOperation, NoSuchJobError
-        from rq.job import Job, JobStatus
+        from redis import Redis  # noqa: PLC0415
+        from rq.exceptions import InvalidJobOperation, NoSuchJobError  # noqa: PLC0415
+        from rq.job import Job, JobStatus  # noqa: PLC0415
 
         waiting = {JobStatus.QUEUED, JobStatus.DEFERRED, JobStatus.SCHEDULED}
         try:
@@ -73,7 +73,7 @@ class RqQueue:
         return True
 
     def enqueue_chapters(self, task: ChaptersTask) -> str:
-        from rq import Callback
+        from rq import Callback  # noqa: PLC0415
 
         job = self._queue("chapters").enqueue(
             CHAPTERS_TASK_PATH,

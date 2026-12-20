@@ -79,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
         f"p95 {summary['p95_ms']} ms (meta <= {TARGETS[name]}): {'OK' if ok else 'ACIMA DA META'}"
     )
     if args.mlflow:
-        import mlflow
+        import mlflow  # noqa: PLC0415
 
         mlflow.set_experiment("search-latency")
         with mlflow.start_run(run_name=name):

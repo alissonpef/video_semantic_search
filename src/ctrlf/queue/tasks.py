@@ -124,7 +124,7 @@ def _is_chapters_payload(payload_json: str) -> bool:
 
 def run_chapters_task(payload_json: str) -> str:
     """Entrada da task ``chapters`` (regeneração). A falha fica registrada em ``jobs``."""
-    from ctrlf.pipeline.stage_chapters import execute_chapters
+    from ctrlf.pipeline.stage_chapters import execute_chapters  # noqa: PLC0415
 
     task = ChaptersTask.model_validate_json(payload_json)
     settings = get_settings()

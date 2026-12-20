@@ -74,7 +74,7 @@ def dir_size_bytes(path: Path) -> int:
 
 def peak_vram_mb() -> float | None:
     try:
-        import torch
+        import torch  # noqa: PLC0415
     except ImportError:
         return None
     if not torch.cuda.is_available():
@@ -157,7 +157,7 @@ def run_index_bench(
             status=status,
         )
     finally:
-        from ctrlf.index.chroma_store import close_client
+        from ctrlf.index.chroma_store import close_client  # noqa: PLC0415
 
         if "rt" in locals():
             close_client(rt.store.client)
@@ -201,10 +201,10 @@ def _metrics(  # noqa: PLR0913, PLR0917
 
 
 def _default_runtime(settings: Settings, work: Path) -> Runtime:
-    import chromadb
+    import chromadb  # noqa: PLC0415
 
-    from ctrlf.embed import get_image_embedder, get_speech_embedder
-    from ctrlf.index.chroma_store import ChromaStore
+    from ctrlf.embed import get_image_embedder, get_speech_embedder  # noqa: PLC0415
+    from ctrlf.index.chroma_store import ChromaStore  # noqa: PLC0415
 
     store = ChromaStore(
         chromadb.PersistentClient(path=str(work / "chroma")),
@@ -237,7 +237,7 @@ def time_calls(call: Callable[[int], object], n: int) -> list[float]:
 # ------------------------------------------------- visual_embed: torch vs onnx (E6)
 def synthetic_frames(n: int, seed: int = 0) -> list[Any]:
     """Frames RGB 240x320 determinísticos (ruído + gradiente) para benchmarks sem vídeo."""
-    import numpy as np
+    import numpy as np  # noqa: PLC0415
 
     rng = np.random.default_rng(seed)
     ramp = np.linspace(0, 255, 320, dtype=np.float32)[None, :, None]
@@ -256,7 +256,7 @@ def run_embed_bench(
     ``embedders``: nome do runtime -> ``ImageEmbedder`` (ex.: ``{"torch": ..., "onnx": ...}``).
     A paridade compara cada runtime com o primeiro da lista (referência).
     """
-    import numpy as np
+    import numpy as np  # noqa: PLC0415
 
     out: dict[str, float] = {"n_frames": float(len(frames))}
     outputs: dict[str, Any] = {}

@@ -166,7 +166,7 @@ def normalize_transcript(text: str) -> str:
 
 def word_error_rate(reference: str, hypothesis: str) -> float:
     """WER via ``jiwer.wer`` sobre os textos normalizados."""
-    import jiwer
+    import jiwer  # noqa: PLC0415
 
     ref, hyp = normalize_transcript(reference), normalize_transcript(hypothesis)
     if not ref:

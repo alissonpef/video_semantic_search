@@ -239,7 +239,7 @@ def v1_checks(report: dict[str, Any]) -> list[str]:
 
 def run_grid(client: httpx.Client, queries: Sequence[GoldenQuery], top_k: int):  # type: ignore[no-untyped-def]
     """E8: grade de pesos no split tune, comparação no test (só imprime a recomendação)."""
-    from ctrlf.eval.experiments.e8_weights import evaluator_from_searcher, run_e8
+    from ctrlf.eval.experiments.e8_weights import evaluator_from_searcher, run_e8  # noqa: PLC0415
 
     id_to_key = video_map(client)
     missing = {r.video_key for q in queries for r in q.relevant} - set(id_to_key.values())
@@ -255,7 +255,7 @@ def run_grid(client: httpx.Client, queries: Sequence[GoldenQuery], top_k: int): 
 
 
 def log_mlflow(report: dict[str, Any], csv_path: Path, args: argparse.Namespace) -> None:
-    import mlflow
+    import mlflow  # noqa: PLC0415
 
     mlflow.set_experiment("search-eval")
     with mlflow.start_run(run_name=f"golden-{int(time.time())}"):
@@ -339,8 +339,8 @@ def main(argv: list[str] | None = None) -> int:
             ingest(client, read_videos(args.videos), args.raw_dir)
         try:
             if args.grid:
-                from ctrlf.eval.experiments.harness import log_mlflow as log_experiment
-                from ctrlf.eval.experiments.harness import write_result
+                from ctrlf.eval.experiments.harness import log_mlflow as log_experiment  # noqa: PLC0415
+                from ctrlf.eval.experiments.harness import write_result  # noqa: PLC0415
 
                 result = run_grid(client, queries, args.top_k)
                 result.params["golden"] = args.golden.name

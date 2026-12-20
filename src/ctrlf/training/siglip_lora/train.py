@@ -112,7 +112,7 @@ def batches(rows: list[dict[str, Any]], size: int, seed: int) -> list[list[dict[
 
 
 def encode(processor: Any, rows: list[dict[str, Any]], device: str) -> dict[str, torch.Tensor]:
-    from PIL import Image
+    from PIL import Image  # noqa: PLC0415
 
     images = [Image.open(r["image"]).convert("RGB") for r in rows]
     inputs = processor(
@@ -127,7 +127,7 @@ def encode(processor: Any, rows: list[dict[str, Any]], device: str) -> dict[str,
 
 
 def train(args: argparse.Namespace) -> Path:
-    from transformers import AutoModel, AutoProcessor
+    from transformers import AutoModel, AutoProcessor  # noqa: PLC0415
 
     torch.manual_seed(args.seed)
     model = AutoModel.from_pretrained(args.model, revision=args.revision).to(args.device)
@@ -161,7 +161,7 @@ def train(args: argparse.Namespace) -> Path:
 
 def smoke() -> None:
     """1 passo em CPU num SigLIP minúsculo aleatório: injeta, treina, faz merge e confere."""
-    from transformers import SiglipConfig, SiglipModel
+    from transformers import SiglipConfig, SiglipModel  # noqa: PLC0415
 
     torch.manual_seed(0)
     cfg = SiglipConfig(

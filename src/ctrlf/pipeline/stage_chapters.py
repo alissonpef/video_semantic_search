@@ -37,7 +37,7 @@ def make_chain(settings: Settings, provider_chain: Sequence[str]) -> VLMChain | 
     if not [p for p in provider_chain if p != "none"]:
         return None
     try:
-        from ctrlf.vlm import get_vlm_chain
+        from ctrlf.vlm import get_vlm_chain  # noqa: PLC0415
     except ImportError:
         log.warning("ctrlf.vlm.get_vlm_chain indisponível; capítulos usarão o heurístico")
         return None

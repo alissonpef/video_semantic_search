@@ -1,7 +1,7 @@
 [project]
 name = "ctrlf"
 version = "0.1.0"
-description = "Ctrl+F para vídeos: busca multimodal (visual + fala) com SigLIP 2, faster-whisper e ChromaDB."
+description = "Ctrl+F for videos: multimodal search (visual + speech) with SigLIP 2, faster-whisper, and ChromaDB."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
@@ -80,19 +80,17 @@ packages = ["src/ctrlf"]
 artifacts = ["src/ctrlf/ui/dist/**"]
 
 [tool.uv]
-# supervision declara opencv-python; usamos o build headless (mesmo módulo cv2).
+# supervision declares opencv-python; use the headless build (same cv2 module).
 override-dependencies = ["opencv-python; sys_platform == 'never'"]
 
 [tool.ruff]
 line-length = 100
 target-version = "py312"
 src = ["src", "tests"]
-extend-exclude = ["third_party"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "C90", "PL", "ARG", "PTH", "S", "T20", "ERA", "BLE", "TRY"]
-# Lazy imports for heavy ML backends and CLI subcommands (PLC0415).
-ignore = ["TRY003", "PLC0415"]
+ignore = ["TRY003"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10
@@ -174,7 +172,9 @@ test = [
 audit = [
   { cmd = "vulture" },
   { cmd = "deptry ." },
-  { cmd = "pip-audit" },
+  # Unpatched upstream as of 2026-12-20: chromadb 1.5.9 HTTP-server CVEs (unused by embedded PersistentClient)
+  # and orjson 3.13.0 (no fix version published yet). Re-evaluate on dependency upgrades.
+  { cmd = "pip-audit --ignore-vuln PYSEC-2026-311 --ignore-vuln PYSEC-2026-3813 --ignore-vuln PYSEC-2026-3814 --ignore-vuln PYSEC-2026-3815 --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406" },
 ]
 check = [
   { ref = "lint" },

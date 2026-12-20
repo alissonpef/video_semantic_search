@@ -67,7 +67,7 @@ class FasterWhisperASR:
         self._model = None
         gc.collect()
         try:
-            import torch
+            import torch  # noqa: PLC0415
 
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()

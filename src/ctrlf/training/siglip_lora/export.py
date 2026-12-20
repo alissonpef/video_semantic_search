@@ -41,7 +41,7 @@ def main(argv: list[str] | None = None) -> int:
         write_message(f"{lora_path} ausente (rode uv run ctrlf train siglip antes)")
         return 2
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
-    from transformers import AutoModel, AutoProcessor
+    from transformers import AutoModel, AutoProcessor  # noqa: PLC0415
 
     model = AutoModel.from_pretrained(cfg["model"], revision=cfg["revision"])
     inject_lora(model, tuple(cfg["targets"].split(",")), int(cfg["rank"]), float(cfg["alpha"]))
@@ -55,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     model.save_pretrained(args.hf_out)
     load_processor = cast("Callable[..., Any]", AutoProcessor.from_pretrained)
     load_processor(cfg["model"], revision=cfg["revision"]).save_pretrained(args.hf_out)
-    from ctrlf.embed.siglip_onnx import export_siglip
+    from ctrlf.embed.siglip_onnx import export_siglip  # noqa: PLC0415
 
     export_siglip(str(args.hf_out), "local", args.onnx_out)
     write_message(f"HF: {args.hf_out}\nONNX: {args.onnx_out}")

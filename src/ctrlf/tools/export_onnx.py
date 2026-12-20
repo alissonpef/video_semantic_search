@@ -37,7 +37,7 @@ def export_siglip2(out: Path, profile: str, opset: int) -> Path:
 
 def export_rfdetr_nano(out: Path, opset: int) -> Path:
     try:
-        from rfdetr import RFDETRNano
+        from rfdetr import RFDETRNano  # noqa: PLC0415
     except ImportError as exc:  # pragma: no cover - depende do ambiente
         raise SystemExit("pacote `rfdetr` ausente: uv add rfdetr") from exc
     out.mkdir(parents=True, exist_ok=True)

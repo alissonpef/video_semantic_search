@@ -140,7 +140,7 @@ class RedisStore:
 
     @classmethod
     def from_url(cls, url: str) -> RedisStore:
-        from redis import Redis
+        from redis import Redis  # noqa: PLC0415
 
         return cls(Redis.from_url(url, socket_connect_timeout=1.0, socket_timeout=1.0))
 

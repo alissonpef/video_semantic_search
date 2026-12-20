@@ -156,7 +156,7 @@ class LocalVideoFrames:
         return self.videos_dir / f"{vid}.mp4"
 
     def frames(self, vid: str, times: Sequence[float]) -> list[np.ndarray | None]:
-        from ctrlf.video.decode import VideoReader, bgr_to_rgb
+        from ctrlf.video.decode import VideoReader, bgr_to_rgb  # noqa: PLC0415
 
         path = self.path(vid)
         if not path.exists():

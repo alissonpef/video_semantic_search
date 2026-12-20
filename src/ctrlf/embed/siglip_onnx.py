@@ -39,7 +39,7 @@ def export_dir(onnx_dir: Path, slug: str) -> Path:
 
 
 def _physical_cores() -> int:
-    import psutil
+    import psutil  # noqa: PLC0415
 
     return int(psutil.cpu_count(logical=False) or 0)  # 0 = padrão do ONNX Runtime
 
@@ -140,7 +140,7 @@ class SiglipOnnxEmbedder:
 
     def _proc(self) -> Any:
         if self._processor is None:
-            from transformers import AutoProcessor
+            from transformers import AutoProcessor  # noqa: PLC0415
 
             self._processor = prefer_local(
                 AutoProcessor.from_pretrained, self.hf_id, revision=self.revision
@@ -148,7 +148,7 @@ class SiglipOnnxEmbedder:
         return self._processor
 
     def embed_images(self, frames_rgb: Sequence[np.ndarray]) -> np.ndarray:
-        from PIL import Image
+        from PIL import Image  # noqa: PLC0415
 
         session = self._session(VISION_FILE)
         chunks = []
@@ -187,7 +187,7 @@ def _exp_logit_scale(model: Any) -> float:
 
 def checkpoint_logit_scale(hf_id: str, revision: str) -> float:
     """``exp(logit_scale)`` lido do checkpoint do Hugging Face (o modelo é descartado depois)."""
-    from transformers import AutoModel
+    from transformers import AutoModel  # noqa: PLC0415
 
     model = prefer_local(AutoModel.from_pretrained, hf_id, revision=revision)
     try:
@@ -198,7 +198,7 @@ def checkpoint_logit_scale(hf_id: str, revision: str) -> float:
 
 
 def _tower_modules(model: Any) -> tuple[Any, Any]:
-    import torch
+    import torch  # noqa: PLC0415
 
     class Vision(torch.nn.Module):
         def __init__(self) -> None:
@@ -225,8 +225,8 @@ def export_siglip(hf_id: str, revision: str, out_dir: Path, opset: int = OPSET) 
     Usa o exportador TorchScript (``dynamo=False``): o dinâmico do torch 2.x exige ``onnxscript``
     e não acrescenta nada aqui. Atenção ``eager`` evita depender do símbolo de SDPA no opset 17.
     """
-    import torch
-    from transformers import AutoModel, AutoProcessor
+    import torch  # noqa: PLC0415
+    from transformers import AutoModel, AutoProcessor  # noqa: PLC0415
 
     out_dir.mkdir(parents=True, exist_ok=True)
     model = prefer_local(

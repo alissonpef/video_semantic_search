@@ -75,7 +75,7 @@ def time_embedding(
 
 def read_frames(videos: Sequence[LabVideo], durations: Sequence[float], n: int = N_FRAMES):  # type: ignore[no-untyped-def]
     """Lê ``n`` frames RGB espalhados pelos vídeos (frames ilegíveis são pulados)."""
-    from ctrlf.video.decode import VideoReader, bgr_to_rgb
+    from ctrlf.video.decode import VideoReader, bgr_to_rgb  # noqa: PLC0415
 
     wanted: dict[int, list[float]] = {}
     for idx, t in spread_timestamps(durations, n):
@@ -105,7 +105,7 @@ def detector_latency(
     settings_by_runtime: dict[str, Settings], frames_rgb: Sequence[np.ndarray]
 ) -> dict[str, Any]:
     """Latência do detector (RF-DETR-N) por runtime; vazio se a fábrica não distinguir."""
-    from ctrlf.detect import get_detector
+    from ctrlf.detect import get_detector  # noqa: PLC0415
 
     detectors = {r: get_detector(s) for r, s in settings_by_runtime.items()}
     kinds = {(type(d).__name__, getattr(d, "runtime", None)) for d in detectors.values()}
@@ -124,7 +124,7 @@ EmbedderFactory = Callable[[Settings], tuple[ImageEmbedder, VisualTextEmbedder]]
 
 
 def default_factory(settings: Settings) -> tuple[ImageEmbedder, VisualTextEmbedder]:
-    from ctrlf.embed import get_image_embedder, get_visual_text_embedder
+    from ctrlf.embed import get_image_embedder, get_visual_text_embedder  # noqa: PLC0415
 
     return get_image_embedder(settings), get_visual_text_embedder(settings)
 

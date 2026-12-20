@@ -342,7 +342,7 @@ def _write_transcript(ctx: StageContext, segments: list[Any], source: str) -> No
 def run_transcribe(ctx: StageContext) -> None:
     """RF-19: legenda manual do YouTube tem precedência e pula o ASR; a automática só entra
     quando o ASR está desligado ou falha (ver docs/adr/, RF-19)."""
-    from ctrlf.pipeline.cancel import JobCancelled
+    from ctrlf.pipeline.cancel import JobCancelled  # noqa: PLC0415
 
     captions = Captions()
     if _wants_youtube_captions(ctx.task):
@@ -433,14 +433,14 @@ def run_finalize(ctx: StageContext) -> None:
 
 def run_detect_track(ctx: StageContext) -> None:
     """Implementado em ``ctrlf.pipeline.stage_detect`` (importação tardia: dependências pesadas)."""
-    from ctrlf.pipeline.stage_detect import run_detect_track as impl
+    from ctrlf.pipeline.stage_detect import run_detect_track as impl  # noqa: PLC0415
 
     impl(ctx)
 
 
 def run_chapters(ctx: StageContext) -> None:
     """Implementado em ``ctrlf.pipeline.stage_chapters``."""
-    from ctrlf.pipeline.stage_chapters import run_chapters as impl
+    from ctrlf.pipeline.stage_chapters import run_chapters as impl  # noqa: PLC0415
 
     impl(ctx)
 

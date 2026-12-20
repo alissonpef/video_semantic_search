@@ -101,13 +101,13 @@ class Lab:
     """Uma biblioteca isolada em ``work`` com os ``Settings`` da variante."""
 
     def __init__(self, settings: Settings, work: Path) -> None:
-        import chromadb
+        import chromadb  # noqa: PLC0415
 
-        from ctrlf.db.sqlite import open_database
-        from ctrlf.embed import get_image_embedder, get_speech_embedder
-        from ctrlf.index.chroma_store import ChromaStore
-        from ctrlf.pipeline.stages import Models, Runtime
-        from ctrlf.queue.progress import InMemoryBus
+        from ctrlf.db.sqlite import open_database  # noqa: PLC0415
+        from ctrlf.embed import get_image_embedder, get_speech_embedder  # noqa: PLC0415
+        from ctrlf.index.chroma_store import ChromaStore  # noqa: PLC0415
+        from ctrlf.pipeline.stages import Models, Runtime  # noqa: PLC0415
+        from ctrlf.queue.progress import InMemoryBus  # noqa: PLC0415
 
         self.work = work
         s = settings.model_copy(update={"data_dir": work})
@@ -126,8 +126,8 @@ class Lab:
 
     @staticmethod
     def _build_task(s: Settings, video_id: str, job_id: str, incoming: Path) -> Any:
-        from ctrlf.schemas.tasks import IndexOptions, IndexVideoTask
-        from ctrlf.schemas.videos import VideoSource
+        from ctrlf.schemas.tasks import IndexOptions, IndexVideoTask  # noqa: PLC0415
+        from ctrlf.schemas.videos import VideoSource  # noqa: PLC0415
 
         if s.visual_fps is None:
             raise ValueError("Visual sampling rate must be configured")
@@ -147,10 +147,10 @@ class Lab:
         )
 
     def index(self, videos: Sequence[LabVideo], sampler: Sampler | None = None) -> IndexStats:
-        from ctrlf.db.repo import JobRepo, VideoRepo
-        from ctrlf.pipeline.index_video import execute
-        from ctrlf.schemas.primitives import new_job_id, new_video_id
-        from ctrlf.schemas.videos import VideoSource
+        from ctrlf.db.repo import JobRepo, VideoRepo  # noqa: PLC0415
+        from ctrlf.pipeline.index_video import execute  # noqa: PLC0415
+        from ctrlf.schemas.primitives import new_job_id, new_video_id  # noqa: PLC0415
+        from ctrlf.schemas.videos import VideoSource  # noqa: PLC0415
 
         s = self.settings
         runtime = replace(self.rt, sampler=sampler) if sampler is not None else self.rt
@@ -191,9 +191,9 @@ class Lab:
     def searcher(
         self, mode: str, weights: Mapping[str, float] | None = None, top_k: int = 10
     ) -> Callable[[GoldenQuery], list[RankedHit]]:
-        from ctrlf.embed import get_speech_embedder, get_visual_text_embedder
-        from ctrlf.schemas.search import FusionWeights, SearchMode, SearchRequest
-        from ctrlf.search.service import SearchService
+        from ctrlf.embed import get_speech_embedder, get_visual_text_embedder  # noqa: PLC0415
+        from ctrlf.schemas.search import FusionWeights, SearchMode, SearchRequest  # noqa: PLC0415
+        from ctrlf.search.service import SearchService  # noqa: PLC0415
 
         if self._search is None:
             self._search = SearchService(
@@ -215,7 +215,7 @@ class Lab:
         return search
 
     def close(self) -> None:
-        from ctrlf.index.chroma_store import close_client
+        from ctrlf.index.chroma_store import close_client  # noqa: PLC0415
 
         self.conn.close()
         pool = getattr(self._search, "_pool", None)

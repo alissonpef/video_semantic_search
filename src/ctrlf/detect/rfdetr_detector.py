@@ -29,7 +29,7 @@ def resolve_device(profile: str) -> str:
     """``cpu`` no perfil cpu; ``cuda`` nos perfis gpu, caindo para ``cpu`` se não houver CUDA."""
     if profile == "cpu":
         return "cpu"
-    import torch
+    import torch  # noqa: PLC0415
 
     if torch.cuda.is_available():
         return "cuda"
@@ -42,7 +42,7 @@ def class_names_of(dets: Any) -> list[str]:
     names = dets.data.get("class_name") if dets.data else None
     if names is not None and len(names) == len(dets):
         return [str(n) for n in names]
-    from rfdetr.assets.coco_classes import COCO_CLASSES
+    from rfdetr.assets.coco_classes import COCO_CLASSES  # noqa: PLC0415
 
     ids = dets.class_id if dets.class_id is not None else np.full(len(dets), -1)
     return [COCO_CLASSES.get(int(i), f"class_{int(i)}") for i in ids]
@@ -78,7 +78,7 @@ class RFDETRDetector:
 
     def _load(self) -> Any:
         if self._model is None:
-            from rfdetr import RFDETRNano
+            from rfdetr import RFDETRNano  # noqa: PLC0415
 
             log.info("carregando RF-DETR Nano em %s", self.device)
             self._model = RFDETRNano(device=self.device)
@@ -105,7 +105,7 @@ class RFDETRDetector:
         self._model = None
         gc.collect()
         try:
-            import torch
+            import torch  # noqa: PLC0415
 
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()

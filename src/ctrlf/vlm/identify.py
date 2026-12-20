@@ -395,9 +395,9 @@ def build_identify_service(
     chain: VLMChain | None = None,
 ) -> IdentifyService:
     """Monta o serviço com os modelos da API (CPU). Calibração só fora do modo fake."""
-    from ctrlf.detect import get_detector
-    from ctrlf.embed import get_image_embedder, get_visual_text_embedder
-    from ctrlf.vlm import get_vlm_chain
+    from ctrlf.detect import get_detector  # noqa: PLC0415
+    from ctrlf.embed import get_image_embedder, get_visual_text_embedder  # noqa: PLC0415
+    from ctrlf.vlm import get_vlm_chain  # noqa: PLC0415
 
     text = get_visual_text_embedder(settings)
     image: Any = (

@@ -40,8 +40,8 @@ def _write(report: dict[str, Any], out: Path | None) -> None:
 
 
 def video_frames(video: Path, n: int) -> list[Any]:
-    import cv2
-    import numpy as np
+    import cv2  # noqa: PLC0415
+    import numpy as np  # noqa: PLC0415
 
     cap = cv2.VideoCapture(str(video))
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) or n
@@ -56,7 +56,7 @@ def video_frames(video: Path, n: int) -> list[Any]:
 
 
 def bench_visual_embed(args: argparse.Namespace) -> int:
-    from ctrlf.embed import get_image_embedder
+    from ctrlf.embed import get_image_embedder  # noqa: PLC0415
 
     runtimes = [r.strip() for r in args.runtime.split(",") if r.strip()]
     if not set(runtimes) <= {"torch", "onnx"}:
@@ -87,7 +87,7 @@ def bench_visual_embed(args: argparse.Namespace) -> int:
                 + ("OK" if measurement >= limit else "FAILED")
             )
     if args.mlflow:
-        import mlflow
+        import mlflow  # noqa: PLC0415
 
         mlflow.set_experiment("onnx-parity")
         with mlflow.start_run(run_name=f"{args.profile}-visual_embed-{'-'.join(runtimes)}"):
@@ -119,7 +119,7 @@ def bench_full(args: argparse.Namespace) -> int:
         flag = "OK" if value is not None and value <= limit else "ACIMA DA META"
         write_message(f"{key}: {value} (meta <= {limit}) {flag}")
     if args.mlflow:
-        import mlflow
+        import mlflow  # noqa: PLC0415
 
         mlflow.set_experiment("indexing-bench")
         with mlflow.start_run(run_name=f"{args.profile}-{args.video.stem}"):

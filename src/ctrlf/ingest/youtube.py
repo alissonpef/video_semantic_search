@@ -156,7 +156,7 @@ def _ydl_opts(
     max_seconds: int,
     on_progress: Callable[[float, str | None], None] | None,
 ) -> dict[str, Any]:
-    import yt_dlp
+    import yt_dlp  # noqa: PLC0415
 
     def hook(data: dict[str, Any]) -> None:
         if on_progress and data.get("status") == "downloading":
@@ -195,7 +195,7 @@ def download_youtube(  # noqa: PLR0913
     ydl_factory: Callable[[dict[str, Any]], Any] | None = None,
 ) -> YoutubeResult:
     """Baixa um único vídeo (≤ 720p, ≤ ``max_video_minutes``) com retentativa só para rede."""
-    import yt_dlp
+    import yt_dlp  # noqa: PLC0415
 
     factory = ydl_factory or cast("Callable[[dict[str, Any]], Any]", yt_dlp.YoutubeDL)
     youtube_id = parse_youtube_url(url)

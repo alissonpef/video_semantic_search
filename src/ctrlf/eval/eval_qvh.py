@@ -64,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
             f"diretório de vídeos ausente: {args.videos_dir} (PENDENTE usuário)", file=sys.stderr
         )
         return 2
-    from ctrlf.embed import get_image_embedder, get_visual_text_embedder
+    from ctrlf.embed import get_image_embedder, get_visual_text_embedder  # noqa: PLC0415
 
     model = (
         "fake"

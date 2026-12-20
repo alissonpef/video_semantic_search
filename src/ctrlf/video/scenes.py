@@ -37,7 +37,7 @@ def normalize_scenes(cuts: list[tuple[float, float]], duration_s: float) -> list
 
 def detect_scenes(path: Path | str, duration_s: float) -> list[SceneSpan]:
     """Executa o ``AdaptiveDetector``; sem cortes, o vídeo inteiro é uma cena."""
-    from scenedetect import AdaptiveDetector, detect
+    from scenedetect import AdaptiveDetector, detect  # noqa: PLC0415
 
     found = detect(str(path), AdaptiveDetector())
     cuts = [(a.seconds, b.seconds) for a, b in found]

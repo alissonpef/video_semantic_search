@@ -30,7 +30,7 @@ class Hit:
 
 def make_client(settings: Settings) -> Any:
     """Cliente HTTP do Chroma em modo servidor (api e worker não compartilham diretório)."""
-    import chromadb
+    import chromadb  # noqa: PLC0415
 
     return chromadb.HttpClient(host=settings.chroma_host, port=settings.chroma_port)
 
@@ -54,7 +54,7 @@ def close_client(client: Any) -> None:
     ident = getattr(client, "_identifier", None)
     if ident is not None:
         try:
-            from chromadb.api.shared_system_client import SharedSystemClient
+            from chromadb.api.shared_system_client import SharedSystemClient  # noqa: PLC0415
 
             SharedSystemClient._identifier_to_system.pop(ident, None)
         except Exception:
