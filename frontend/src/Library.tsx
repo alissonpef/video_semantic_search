@@ -4,25 +4,22 @@ import type { Scene, SearchResponse, Video, VideoRef } from "./api";
 import { errorMessage, formatTime } from "./format";
 import { modeLabels } from "./Header";
 import { Icon } from "./Icon";
+import { t } from "./locale";
 
 export type OpenVideo = (video: VideoRef, time?: number) => void;
 
-const statusLabels = {
-  ready: "Pronto",
-  indexing: "Indexando",
-  pending: "Na fila",
-  failed: "Falhou",
-};
-const statusFilters = {
-  all: "Todos",
-  ready: "Prontos",
-  indexing: "Em andamento",
-  failed: "Com falha",
-};
+const statusLabels = t.library.statuses;
+const statusFilters = t.library.statusFilters;
 const modalityLabels = {
-  visual: { label: "Visual", className: "mod-visual" },
-  speech_sem: { label: "Fala semântica", className: "mod-speech" },
-  speech_bm25: { label: "Fala exata", className: "mod-speech" },
+  visual: { label: t.library.modalities.visual, className: "mod-visual" },
+  speech_sem: {
+    label: t.library.modalities.speech_sem,
+    className: "mod-speech",
+  },
+  speech_bm25: {
+    label: t.library.modalities.speech_bm25,
+    className: "mod-speech",
+  },
 };
 
 interface LibraryProps {
@@ -54,11 +51,11 @@ export function Library({
     <section
       id="library-section"
       className="content-section"
-      aria-label="Biblioteca de vídeos"
+      aria-label={t.library.sectionAria}
     >
       <div className="section-head">
         <div className="section-title-row">
-          <h2>Biblioteca</h2>
+          <h2>{t.library.heading}</h2>
           <span id="library-count" className="count-pill">
             {videos.length}
           </span>
@@ -67,7 +64,7 @@ export function Library({
           <div
             className="filter-pills"
             role="group"
-            aria-label="Filtrar biblioteca por status"
+            aria-label={t.library.filterAria}
           >
             {(Object.keys(statusFilters) as (keyof typeof statusFilters)[]).map(
               (status) => (
@@ -104,19 +101,17 @@ export function Library({
           </div>
           <h3 id="library-empty-title">
             {videos.length
-              ? "Nenhum vídeo neste filtro"
-              : "Sua biblioteca está vazia"}
+              ? t.library.emptyFilteredTitle
+              : t.library.emptyTitle}
           </h3>
           {videos.length ? (
-            <p id="library-empty-desc">
-              Selecione outro filtro para ver mais vídeos.
-            </p>
+            <p id="library-empty-desc">{t.library.emptyFilteredDesc}</p>
           ) : (
             <>
               <p id="library-empty-desc">
-                Envie um arquivo <code>.mp4</code>, <code>.mov</code> ou{" "}
-                <code>.mkv</code> para buscar cenas por imagem ou fala, gerar
-                capítulos automáticos e identificar objetos por clique.
+                {t.library.emptyDescBefore} <code>.mp4</code>, <code>.mov</code>{" "}
+                {t.library.emptyDescOr} <code>.mkv</code>{" "}
+                {t.library.emptyDescAfter}
               </p>
               <button
                 id="empty-add-video"
@@ -124,7 +119,7 @@ export function Library({
                 type="button"
                 onClick={addVideo}
               >
-                Adicionar primeiro vídeo
+                {t.library.addFirstVideo}
               </button>
             </>
           )}
@@ -151,8 +146,8 @@ function VideoCard({
   const dialog = useRef<HTMLDialogElement>(null);
   const metadata = [
     video.width && video.height ? `${video.height}p` : "",
-    `${video.n_scenes} cenas`,
-    `${video.n_segments} falas`,
+    t.library.scenesCount(video.n_scenes),
+    t.library.linesCount(video.n_segments),
   ];
 
   useEffect(() => {
@@ -217,16 +212,16 @@ function VideoCard({
                   type="button"
                   onClick={() => openVideo(video)}
                 >
-                  Abrir
+                  {t.library.openButton}
                 </button>
                 <button
                   className="btn btn-ghost btn-xs"
                   type="button"
-                  title={`Buscar apenas em ${title}`}
+                  title={t.library.searchInTitle(title)}
                   onClick={() => scopeTo(id)}
                 >
                   <Icon name="search" size={13} />
-                  Buscar
+                  {t.library.searchButton}
                 </button>
               </>
             ) : (
@@ -236,12 +231,12 @@ function VideoCard({
           <button
             className="btn btn-danger-ghost btn-xs"
             type="button"
-            title={`Excluir ${title}`}
+            title={t.library.deleteTitle(title)}
             disabled={deleting}
             onClick={() => dialog.current?.showModal()}
           >
             <Icon name="trash" size={13} />
-            Excluir
+            {t.library.deleteButton}
           </button>
         </div>
       </div>
@@ -259,13 +254,14 @@ function VideoCard({
           <span className="delete-dialog-icon" aria-hidden="true">
             <Icon name="trash" size={21} />
           </span>
-          <h2 id={`delete-title-${id}`}>Excluir vídeo?</h2>
+          <h2 id={`delete-title-${id}`}>{t.library.deleteDialogHeading}</h2>
           <p
             id={`delete-description-${id}`}
             className="delete-dialog-description"
           >
-            O vídeo <strong>{title}</strong> e seus dados de indexação serão
-            removidos da biblioteca. Esta ação não pode ser desfeita.
+            {t.library.deleteDialogBody(title).before}
+            <strong>{title}</strong>
+            {t.library.deleteDialogBody(title).after}
           </p>
           {deleteError && (
             <p className="delete-dialog-error" role="alert">
@@ -280,7 +276,7 @@ function VideoCard({
               disabled={deleting}
               onClick={() => dialog.current?.close()}
             >
-              Cancelar
+              {t.library.cancel}
             </button>
             <button
               className="btn delete-dialog-confirm"
@@ -289,7 +285,7 @@ function VideoCard({
               onClick={remove}
             >
               <Icon name="trash" size={15} />
-              {deleting ? "Excluindo…" : "Excluir vídeo"}
+              {deleting ? t.library.deleting : t.library.deleteConfirm}
             </button>
           </div>
         </div>
@@ -312,12 +308,14 @@ function CardMedia({
   hit?: boolean;
 }) {
   const label =
-    hit && time !== undefined ? `${title} em ${formatTime(time)}` : title;
+    hit && time !== undefined
+      ? t.library.atTime(title, formatTime(time))
+      : title;
   return (
     <button
       className="card-media"
       type="button"
-      aria-label={`Abrir ${label}`}
+      aria-label={t.library.openMediaAria(label)}
       onClick={open}
     >
       {thumb ? (
@@ -369,27 +367,30 @@ export function Results({
     <section
       id="results-section"
       className="content-section"
-      aria-label="Resultados da busca"
+      aria-label={t.results.sectionAria}
       ref={section}
     >
       <div className="section-head">
         <div className="section-title-row">
-          <h2>Resultados</h2>
+          <h2>{t.results.heading}</h2>
           <span id="results-meta" className="meta-line">
-            {hits.length} {hits.length === 1 ? "resultado" : "resultados"} ·{" "}
-            {modeLabels[mode]} · {Math.round(latency)} ms
-            {degraded.length > 0 && ` · parcial (${degraded.join("; ")})`}
+            {t.results.count(hits.length)} · {modeLabels[mode]} ·{" "}
+            {Math.round(latency)} ms
+            {degraded.length > 0 &&
+              ` · ${t.results.partial(degraded.join("; "))}`}
           </span>
         </div>
         <div className="section-controls">
           <div id="results-chips" className="active-chips">
             {scopedVideo && (
               <span className="chip">
-                Vídeo: {titles.get(scopedVideo) || scopedVideo}
+                {t.results.videoChip(titles.get(scopedVideo) || scopedVideo)}
               </span>
             )}
             {objectClasses.length > 0 && (
-              <span className="chip">Objetos: {objectClasses.join(", ")}</span>
+              <span className="chip">
+                {t.results.objectsChip(objectClasses.join(", "))}
+              </span>
             )}
           </div>
           <button
@@ -398,7 +399,7 @@ export function Results({
             type="button"
             onClick={clear}
           >
-            Limpar busca
+            {t.results.clearButton}
           </button>
         </div>
       </div>
@@ -421,7 +422,10 @@ export function Results({
                   {title}
                 </span>
                 <span className="meta timecode">
-                  Trecho {formatTime(hit.t_start)}–{formatTime(hit.t_end)}
+                  {t.results.clipRange(
+                    formatTime(hit.t_start),
+                    formatTime(hit.t_end),
+                  )}
                 </span>
                 <div className="tags-row">
                   {hit.modalities.map((mode) => (
@@ -444,7 +448,7 @@ export function Results({
                     onClick={open}
                   >
                     <Icon name="play" size={12} />
-                    Ir para {formatTime(hit.t_best)}
+                    {t.results.goTo(formatTime(hit.t_best))}
                   </button>
                 </div>
               </div>
@@ -453,11 +457,8 @@ export function Results({
         })}
         {hits.length === 0 && (
           <li className="empty-state">
-            <h3>Nenhum momento encontrado</h3>
-            <p>
-              Tente termos mais diretos, alterne o modo de busca entre Híbrido,
-              Visual e Fala ou remova filtros ativos.
-            </p>
+            <h3>{t.results.emptyTitle}</h3>
+            <p>{t.results.emptyDesc}</p>
           </li>
         )}
       </ul>

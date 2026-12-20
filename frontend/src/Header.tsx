@@ -2,12 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent, RefObject } from "react";
 import type { Health, SearchMode, Video } from "./api";
 import { Icon } from "./Icon";
+import { t } from "./locale";
 
-export const modeLabels: Record<SearchMode, string> = {
-  hybrid: "Híbrido",
-  visual: "Visual",
-  speech: "Fala",
-};
+export const modeLabels: Record<SearchMode, string> = t.modes;
 
 export interface Filters {
   videoId: string;
@@ -81,7 +78,7 @@ export function Header(props: HeaderProps) {
           id="brand-home"
           className="brand"
           href="#library-section"
-          aria-label="Ctrl+F para Vídeos — início"
+          aria-label={t.header.homeAria}
           onClick={(event) => {
             event.preventDefault();
             window.scrollTo({ top: 0, behavior: "smooth" });
@@ -92,7 +89,7 @@ export function Header(props: HeaderProps) {
           </span>
           <span className="brand-text">
             <span className="brand-name">Ctrl+F</span>
-            <span className="brand-scope">Vídeos</span>
+            <span className="brand-scope">{t.header.brandScope}</span>
           </span>
         </a>
         <form
@@ -109,8 +106,8 @@ export function Header(props: HeaderProps) {
             name="query"
             ref={queryRef}
             type="search"
-            placeholder="Busque por uma cena, objeto ou frase dita…"
-            aria-label="Consulta de busca em vídeos"
+            placeholder={t.header.queryPlaceholder}
+            aria-label={t.header.queryAria}
             maxLength={300}
             autoComplete="off"
             required
@@ -119,7 +116,7 @@ export function Header(props: HeaderProps) {
             Ctrl+K
           </kbd>
           <span className="capsule-divider" aria-hidden="true" />
-          <select id="mode" name="mode" aria-label="Modo de busca">
+          <select id="mode" name="mode" aria-label={t.header.modeAria}>
             {Object.entries(modeLabels).map(([mode, label]) => (
               <option key={mode} value={mode}>
                 {label}
@@ -132,8 +129,8 @@ export function Header(props: HeaderProps) {
             type="button"
             aria-expanded={filtersOpen}
             aria-controls="search-filters-bar"
-            aria-label="Filtros de busca"
-            title="Filtros de busca"
+            aria-label={t.header.filtersLabel}
+            title={t.header.filtersLabel}
             onClick={() => setFiltersOpen(!filtersOpen)}
           >
             <Icon name="filter" />
@@ -151,7 +148,7 @@ export function Header(props: HeaderProps) {
             type="submit"
             disabled={searching}
           >
-            Buscar
+            {t.header.searchButton}
           </button>
         </form>
         <div className="topbar-actions">
@@ -164,7 +161,7 @@ export function Header(props: HeaderProps) {
             onClick={toggleIngest}
           >
             <Icon name="plus" size={15} />
-            <span>Adicionar</span>
+            <span>{t.header.addButton}</span>
           </button>
           <ThemeToggle />
           <HealthStatus />
@@ -177,7 +174,7 @@ export function Header(props: HeaderProps) {
       >
         <div className="filters-bar-inner">
           <label className="inline-field">
-            <span>Escopo do vídeo</span>
+            <span>{t.header.videoScope}</span>
             <select
               id="filter-video"
               value={filters.videoId}
@@ -185,7 +182,7 @@ export function Header(props: HeaderProps) {
                 setFilters({ ...filters, videoId: event.target.value })
               }
             >
-              <option value="">Toda a biblioteca</option>
+              <option value="">{t.header.entireLibrary}</option>
               {videos
                 .filter((video) => video.status === "ready")
                 .map((video) => (
@@ -196,12 +193,12 @@ export function Header(props: HeaderProps) {
             </select>
           </label>
           <label className="inline-field">
-            <span>Filtrar por objeto</span>
+            <span>{t.header.filterByObject}</span>
             <input
               id="filter-objects"
               type="text"
               value={filters.objects}
-              placeholder="ex.: person, car, laptop"
+              placeholder={t.header.filterObjectsPlaceholder}
               maxLength={120}
               autoComplete="off"
               onChange={(event) =>
@@ -210,7 +207,7 @@ export function Header(props: HeaderProps) {
             />
           </label>
           <label className="inline-field narrow">
-            <span>Resultados</span>
+            <span>{t.header.resultsCount}</span>
             <select
               id="filter-topk"
               value={filters.topK}
@@ -231,7 +228,7 @@ export function Header(props: HeaderProps) {
             type="button"
             onClick={() => setFilters(defaultFilters)}
           >
-            Limpar filtros
+            {t.header.clearFilters}
           </button>
         </div>
       </div>
@@ -263,8 +260,8 @@ function ThemeToggle() {
       id="theme-toggle"
       className="icon-btn"
       type="button"
-      aria-label="Alternar tema claro e escuro"
-      title={light ? "Alternar para tema escuro" : "Alternar para tema claro"}
+      aria-label={t.header.toggleThemeAria}
+      title={light ? t.header.switchToDark : t.header.switchToLight}
       onClick={() => setLight(!light)}
     >
       <Icon name={light ? "moon" : "sun"} />
@@ -322,29 +319,29 @@ function HealthStatus() {
         onClick={() => setOpen(!open)}
         title={
           deps.map(([key, status]) => `${key}: ${status}`).join("\n") ||
-          "Estado das dependências"
+          t.header.depsFallback
         }
       >
         <span className="status-dot" aria-hidden="true" />
         <span id="health-label">
           {offline
-            ? "API offline"
+            ? t.header.apiOffline
             : health
               ? ok
-                ? "Local ok"
-                : "Degradado"
-              : "Verificando…"}
+                ? t.header.localOk
+                : t.header.degraded
+              : t.header.checking}
         </span>
       </button>
       <div
         id="health-popover"
         className="popover"
         role="dialog"
-        aria-label="Dependências do sistema"
+        aria-label={t.header.depsAria}
         hidden={!open}
       >
         <div className="popover-head">
-          <strong>Estado local</strong>
+          <strong>{t.header.localState}</strong>
           <span id="health-profile" className="mono-meta">
             {health?.profile}
             {health?.fake_models && " · fake"}

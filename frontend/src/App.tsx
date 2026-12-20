@@ -14,6 +14,7 @@ import { Ingest } from "./Ingest";
 import { useJobProgress } from "./jobs";
 import { Library, Results } from "./Library";
 import type { SearchResults } from "./Library";
+import { t } from "./locale";
 import { Studio } from "./Studio";
 import type { Selection, StudioPreferences } from "./Studio";
 
@@ -105,13 +106,12 @@ export function App() {
     setSelection((current) =>
       current?.video.id === video.id ? undefined : current,
     );
-    notify(`"${video.title || video.id}" removido da biblioteca.`, true);
+    notify(t.app.removedFromLibrary(video.title || video.id), true);
     await refreshLibrary();
   }
 
   function uploaded(response: IngestResponse) {
-    if (response.deduplicated)
-      notify("Este vídeo já estava na biblioteca.", true);
+    if (response.deduplicated) notify(t.app.alreadyInLibrary, true);
     if (response.job_id) jobs.track(response.job_id);
     void refreshLibrary();
   }
@@ -164,7 +164,7 @@ export function App() {
   return (
     <>
       <a className="skip-link" href="#main-content">
-        Ir para o conteúdo principal
+        {t.app.skipLink}
       </a>
       <Header
         queryRef={queryRef}
@@ -179,9 +179,7 @@ export function App() {
         search={search}
       />
       <main id="main-content" className="workspace">
-        <h1 className="sr-only">
-          Ctrl+F para Vídeos — Busca semântica e inspeção local
-        </h1>
+        <h1 className="sr-only">{t.app.srTitle}</h1>
         {jobs.banner}
         <Ingest
           open={ingestOpen}
@@ -231,7 +229,7 @@ export function App() {
             id="notice-close"
             className="icon-btn btn-xs"
             type="button"
-            aria-label="Fechar aviso"
+            aria-label={t.app.closeNotice}
             onClick={() => notify("")}
           >
             <Icon name="close" size={14} />

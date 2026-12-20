@@ -16,14 +16,14 @@ export function formatTime(seconds: number): string {
     : `${minutes}:${remainder}`;
 }
 
-export function formatBytes(bytes: number): string {
+export function formatBytes(bytes: number, decimalSeparator = ","): string {
   const units = ["B", "KB", "MB", "GB"];
   let unit = 0;
   while (bytes >= 1024 && unit < units.length - 1) {
     bytes /= 1024;
     unit++;
   }
-  return `${bytes.toFixed(unit === 0 ? 0 : 1).replace(".", ",")} ${units[unit]}`;
+  return `${bytes.toFixed(unit === 0 ? 0 : 1).replace(".", decimalSeparator)} ${units[unit]}`;
 }
 
 export function percent(fraction: number): number {

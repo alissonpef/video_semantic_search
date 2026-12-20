@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { Chapter, Scene, Segment, SimilarResponse, Track } from "./api";
 import { formatTime, includesTime, percent } from "./format";
 import type { OpenVideo } from "./Library";
+import { t } from "./locale";
 
 export type Seek = (time: number, play?: boolean) => void;
 
@@ -19,17 +20,18 @@ export function Scenes({
     <div id="scenes-wrap" className="scenes-panel">
       <div className="subpanel-head">
         <h3>
-          Cenas{" "}
+          {t.studio.scenesHeading}{" "}
           <span id="scenes-count" className="count-pill">
             {scenes.length}
           </span>
         </h3>
         <span className="shortcut-hint" aria-hidden="true">
-          <kbd>Espaço</kbd> pausar · <kbd>J</kbd>/<kbd>L</kbd> ±5s ·{" "}
-          <kbd>I</kbd> identificar
+          <kbd>{t.studio.shortcutSpace}</kbd> {t.studio.shortcutPause} ·{" "}
+          <kbd>J</kbd>/<kbd>L</kbd> ±5s · <kbd>I</kbd>{" "}
+          {t.studio.shortcutIdentify}
         </span>
       </div>
-      <div id="scenes" className="strip" aria-label="Cenas">
+      <div id="scenes" className="strip" aria-label={t.studio.scenesAria}>
         {scenes.map((scene, index) => (
           <button
             key={scene.idx}
@@ -39,13 +41,16 @@ export function Scenes({
                 ? "active"
                 : ""
             }
-            title={`Cena ${scene.idx + 1} — ir para ${formatTime(scene.t_start)}`}
+            title={t.studio.sceneJumpTitle(
+              scene.idx + 1,
+              formatTime(scene.t_start),
+            )}
             onClick={() => seek(scene.t_start)}
           >
             {scene.thumbnail_url ? (
               <img
                 src={scene.thumbnail_url}
-                alt={`Cena ${scene.idx + 1}`}
+                alt={t.studio.sceneAlt(scene.idx + 1)}
                 loading="lazy"
               />
             ) : (
@@ -82,8 +87,8 @@ export function Transcript({
         <input
           id="transcript-filter"
           type="search"
-          placeholder="Filtrar falas neste vídeo…"
-          aria-label="Filtrar transcrição"
+          placeholder={t.studio.transcriptFilterPlaceholder}
+          aria-label={t.studio.transcriptFilterAria}
           autoComplete="off"
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
@@ -108,8 +113,8 @@ export function Transcript({
       {visible.length === 0 && (
         <p id="transcript-empty" className="pane-empty">
           {segments.length
-            ? "Nenhuma fala corresponde ao filtro."
-            : "Nenhuma fala indexada para este vídeo."}
+            ? t.studio.transcriptEmptyFiltered
+            : t.studio.transcriptEmpty}
         </p>
       )}
     </div>
@@ -132,7 +137,7 @@ export function ChapterStrip({
   );
   return (
     <div id="chapters-strip-wrap" className="chapters-strip-wrap">
-      <div id="chapters-bar" aria-label="Capítulos">
+      <div id="chapters-bar" aria-label={t.studio.chaptersAria}>
         {chapters.map((chapter) => (
           <button
             key={chapter.idx}
@@ -142,7 +147,7 @@ export function ChapterStrip({
               width: `${((chapter.t_end - chapter.t_start) / total) * 100}%`,
             }}
             title={`${chapter.title} (${formatTime(chapter.t_start)}–${formatTime(chapter.t_end)})${chapter.summary ? `\n${chapter.summary}` : ""}`}
-            aria-label={`Capítulo ${chapter.idx + 1}: ${chapter.title}`}
+            aria-label={t.studio.chapterAria(chapter.idx + 1, chapter.title)}
             onClick={() => seek(chapter.t_start)}
           >
             <span>{chapter.title}</span>
@@ -152,8 +157,13 @@ export function ChapterStrip({
       <div className="chapter-readout">
         <span id="chapter-current" className="chapter-current">
           {active
-            ? `Capítulo ${active.idx + 1}: ${active.title} (${formatTime(active.t_start)}–${formatTime(active.t_end)})`
-            : `${chapters.length} capítulos disponíveis`}
+            ? t.studio.chapterCurrent(
+                active.idx + 1,
+                active.title,
+                formatTime(active.t_start),
+                formatTime(active.t_end),
+              )
+            : t.studio.chaptersAvailable(chapters.length)}
         </span>
       </div>
     </div>
@@ -176,7 +186,7 @@ export function ChapterList({
   return (
     <>
       <div className="pane-head">
-        <span className="meta-line">Clique em um capítulo para pular</span>
+        <span className="meta-line">{t.studio.clickChapterHint}</span>
         <button
           id="chapters-regen"
           className="btn btn-ghost btn-xs"
@@ -184,7 +194,7 @@ export function ChapterList({
           disabled={regenerating}
           onClick={regenerate}
         >
-          Regenerar
+          {t.studio.regenerate}
         </button>
       </div>
       <ol id="chapters-list" className="chapters-list">
@@ -212,7 +222,7 @@ export function ChapterList({
       </ol>
       {chapters.length === 0 && (
         <p id="chapters-empty" className="pane-empty">
-          Nenhum capítulo disponível para este vídeo.
+          {t.studio.chaptersEmpty}
         </p>
       )}
     </>
@@ -246,19 +256,20 @@ export function TracksTimeline({
     <div
       id="objects-timeline"
       className="tracks-panel"
-      aria-label="Linha do tempo de objetos"
+      aria-label={t.studio.tracksAria}
     >
       <div className="obj-head">
         <span className="obj-head-title">
-          Objetos rastreados<span className="count-pill">{tracks.length}</span>
+          {t.studio.tracksHeading}
+          <span className="count-pill">{tracks.length}</span>
         </span>
         <select
           className="obj-filter"
-          aria-label="Filtrar objetos por classe"
+          aria-label={t.studio.tracksFilterAria}
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
         >
-          <option value="">Todas as classes ({groups.length})</option>
+          <option value="">{t.studio.allClasses(groups.length)}</option>
           {groups.map(([name, group]) => (
             <option key={name} value={name}>
               {name} ({group.length})
@@ -319,9 +330,9 @@ export function SimilarPanel({
     return (
       <div id="similar-empty" className="pane-empty">
         <p>
-          Pause ou navegue até um momento do vídeo e clique em{" "}
-          <strong>Cenas semelhantes</strong> para comparar com toda a
-          biblioteca.
+          {t.studio.similarEmptyBefore}{" "}
+          <strong>{t.studio.similarEmptyStrong}</strong>{" "}
+          {t.studio.similarEmptyAfter}
         </p>
       </div>
     );
@@ -329,8 +340,10 @@ export function SimilarPanel({
   return (
     <div id="similar-results">
       <p className="similar-heading">
-        Semelhantes à cena {formatTime(result.query_scene.t_start)}–
-        {formatTime(result.query_scene.t_end)}
+        {t.studio.similarHeading(
+          formatTime(result.query_scene.t_start),
+          formatTime(result.query_scene.t_end),
+        )}
       </p>
       <ul className="similar-cards">
         {result.hits.map((hit) => {
@@ -349,7 +362,7 @@ export function SimilarPanel({
                   {hit.thumbnail_url && (
                     <img
                       src={hit.thumbnail_url}
-                      alt={`${title} em ${formatTime(hit.t_best)}`}
+                      alt={t.library.atTime(title, formatTime(hit.t_best))}
                       loading="lazy"
                     />
                   )}
@@ -362,8 +375,8 @@ export function SimilarPanel({
                     {title}
                   </span>
                   <span className="meta timecode">
-                    Cena {hit.scene_idx + 1} · {formatTime(hit.t_start)}–
-                    {formatTime(hit.t_end)}
+                    {t.studio.sceneLabel(hit.scene_idx + 1)} ·{" "}
+                    {formatTime(hit.t_start)}–{formatTime(hit.t_end)}
                   </span>
                   <span className="similar-score-row">
                     <span className="similar-bar">
@@ -377,7 +390,7 @@ export function SimilarPanel({
           );
         })}
         {result.hits.length === 0 && (
-          <li className="pane-empty">Nenhuma cena semelhante encontrada.</li>
+          <li className="pane-empty">{t.studio.similarEmptyResult}</li>
         )}
       </ul>
     </div>

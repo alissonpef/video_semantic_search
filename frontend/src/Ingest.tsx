@@ -5,6 +5,7 @@ import type { IngestResponse } from "./api";
 import { errorMessage, formatBytes } from "./format";
 import type { Notify } from "./format";
 import { Icon } from "./Icon";
+import { t } from "./locale";
 
 export function Ingest({
   open,
@@ -96,23 +97,21 @@ export function Ingest({
     <section
       id="ingest-panel"
       className="panel ingest-panel"
-      aria-label="Adicionar vídeo"
+      aria-label={t.ingest.sectionAria}
       hidden={!open}
       ref={panel}
     >
       <div className="panel-header">
         <div>
-          <h2>Adicionar vídeo à biblioteca</h2>
-          <p className="panel-sub">
-            Indexação 100% local de quadros, fala, capítulos e objetos.
-          </p>
+          <h2>{t.ingest.heading}</h2>
+          <p className="panel-sub">{t.ingest.subtitle}</p>
         </div>
         <div className="panel-header-actions">
           <div
             id="ingest-tabs"
             className="segmented"
             role="tablist"
-            aria-label="Fonte do vídeo"
+            aria-label={t.ingest.sourceAria}
             hidden={!youtubeEnabled}
           >
             <button
@@ -124,7 +123,7 @@ export function Ingest({
               aria-controls="upload-form"
               onClick={() => setYoutube(false)}
             >
-              Arquivo local
+              {t.ingest.localFile}
             </button>
             <button
               id="tab-source-youtube"
@@ -135,14 +134,14 @@ export function Ingest({
               aria-controls="youtube-form"
               onClick={() => setYoutube(true)}
             >
-              YouTube
+              {t.ingest.youtube}
             </button>
           </div>
           <button
             id="close-ingest"
             className="icon-btn"
             type="button"
-            aria-label="Fechar painel de envio"
+            aria-label={t.ingest.closeAria}
             onClick={close}
           >
             <Icon name="close" />
@@ -186,33 +185,35 @@ export function Ingest({
             <Icon name="upload" size={24} />
           </span>
           <span id="dropzone-title" className="dropzone-title">
-            {file?.name ?? "Arraste um vídeo aqui ou clique para selecionar"}
+            {file?.name ?? t.ingest.dropzoneTitle}
           </span>
           <span id="dropzone-sub" className="dropzone-sub">
             {file
-              ? `${formatBytes(file.size)} — clique ou solte outro arquivo para trocar`
-              : "Formatos aceitos: .mp4, .mov, .mkv"}
+              ? t.ingest.dropzoneReplace(
+                  formatBytes(file.size, t.decimalSeparator),
+                )
+              : t.ingest.dropzoneFormats}
           </span>
         </label>
         <div className="form-grid">
           <label className="field">
-            <span>Título (opcional)</span>
+            <span>{t.ingest.titleLabel}</span>
             <input
               id="title"
               name="title"
               type="text"
-              placeholder="Ex.: Aula 04 — Otimização e taxa de aprendizado"
+              placeholder={t.ingest.titlePlaceholder}
               maxLength={200}
             />
           </label>
           <label className="field">
-            <span>Licença</span>
+            <span>{t.ingest.licenseLabel}</span>
             <select id="license" name="license" defaultValue="unknown">
-              <option value="own">Própria</option>
-              <option value="unknown">Desconhecida</option>
-              <option value="pexels">Pexels</option>
-              <option value="cc-by">CC BY</option>
-              <option value="cc-by-sa">CC BY-SA</option>
+              <option value="own">{t.ingest.licenses.own}</option>
+              <option value="unknown">{t.ingest.licenses.unknown}</option>
+              <option value="pexels">{t.ingest.licenses.pexels}</option>
+              <option value="cc-by">{t.ingest.licenses.ccBy}</option>
+              <option value="cc-by-sa">{t.ingest.licenses.ccBySa}</option>
             </select>
           </label>
         </div>
@@ -227,21 +228,15 @@ export function Ingest({
               checked={cloud}
               onChange={(event) => setCloud(event.target.checked)}
             />
-            <span>
-              Permitir enviar quadros deste vídeo a um serviço em nuvem (Google
-              Gemini)
-            </span>
+            <span>{t.ingest.cloudLabel}</span>
           </label>
           <p id="cloud-warning" className="privacy-note">
-            Desmarcado (padrão): todo o processamento fica nesta máquina.
-            Marcado: quadros deste vídeo poderão ser enviados ao Google Gemini
-            (plano gratuito), e o Google pode usá-los para melhorar seus
-            produtos. Não marque para conteúdo privado.
+            {t.ingest.cloudWarning}
           </p>
         </div>
         <div className="form-footer">
           <button className="btn btn-primary" type="submit" disabled={busy}>
-            Enviar e indexar
+            {t.ingest.uploadAndIndex}
           </button>
         </div>
       </form>
@@ -252,7 +247,7 @@ export function Ingest({
         onSubmit={ingestYoutube}
       >
         <label className="field">
-          <span>URL de um vídeo do YouTube</span>
+          <span>{t.ingest.youtubeUrlLabel}</span>
           <input
             id="youtube-url"
             name="url"
@@ -261,13 +256,10 @@ export function Ingest({
             required
           />
         </label>
-        <p className="privacy-note">
-          Use apenas vídeos próprios ou com permissão. Playlists e canais não
-          são aceitos.
-        </p>
+        <p className="privacy-note">{t.ingest.youtubeNote}</p>
         <div className="form-footer">
           <button className="btn btn-primary" type="submit" disabled={busy}>
-            Baixar e indexar
+            {t.ingest.downloadAndIndex}
           </button>
         </div>
       </form>

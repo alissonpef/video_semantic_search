@@ -4,24 +4,9 @@ import type { JobDetails, JobEvent } from "./api";
 import { errorMessage, percent } from "./format";
 import type { Notify } from "./format";
 import { Icon } from "./Icon";
+import { t } from "./locale";
 
-const stageLabels: Record<string, string> = {
-  queued: "Na fila",
-  running: "Em andamento",
-  download: "Baixando vídeo",
-  probe: "Analisando mídia",
-  scenes: "Detectando cenas",
-  frames: "Extraindo quadros",
-  visual_embed: "Indexando visual",
-  transcribe: "Transcrevendo fala",
-  speech_index: "Indexando fala",
-  detect_track: "Rastreando objetos",
-  chapters: "Gerando capítulos",
-  finalize: "Finalizando",
-  succeeded: "Concluído",
-  failed: "Falhou",
-  cancelled: "Cancelado",
-};
+const stageLabels = t.jobs.stages;
 
 interface JobState {
   id: string;
@@ -74,12 +59,14 @@ export function useJobProgress(
       const terminal = {
         ...event,
         stage: event.status,
-        message: succeeded ? "Processamento concluído." : `Job ${label}.`,
+        message: succeeded
+          ? t.jobs.completedMessage
+          : t.jobs.terminalMessage(label),
       };
       setJob({ id, event: terminal, done: true, retry: false });
 
       if (succeeded) {
-        notify("Indexação concluída com sucesso.", true);
+        notify(t.jobs.succeededNotice, true);
       } else {
         const details = await api<JobDetails>(jobPath(id)).catch(() => null);
         if (active.current !== source) return;
@@ -115,9 +102,9 @@ export function useJobProgress(
       if (active.current !== source) return;
       if (action === "retry") {
         track(job.id);
-        notify("Reindexação iniciada.", true);
+        notify(t.jobs.retryNotice, true);
       } else {
-        notify("Cancelamento solicitado.", true);
+        notify(t.jobs.cancelNotice, true);
       }
     } catch (error) {
       if (active.current === source) notify(errorMessage(error));
@@ -130,7 +117,7 @@ export function useJobProgress(
     <section
       id="progress"
       className="job-banner"
-      aria-label="Progresso da indexação"
+      aria-label={t.jobs.bannerAria}
     >
       <JobBanner
         job={job}
@@ -168,8 +155,8 @@ function JobBanner({
           <p id="progress-text" role="status" aria-live="polite">
             {event.message ||
               (event.status === "queued"
-                ? "Aguardando worker local…"
-                : "Processando vídeo…")}
+                ? t.jobs.waitingWorker
+                : t.jobs.processing)}
           </p>
         </div>
         <div className="job-banner-actions">
@@ -184,7 +171,7 @@ function JobBanner({
               disabled={pending}
               onClick={() => control("retry")}
             >
-              Tentar novamente
+              {t.jobs.retry}
             </button>
           )}
           {!done && (
@@ -195,7 +182,7 @@ function JobBanner({
               disabled={pending}
               onClick={() => control("cancel")}
             >
-              Cancelar
+              {t.jobs.cancel}
             </button>
           )}
           {done && (
@@ -203,7 +190,7 @@ function JobBanner({
               id="job-dismiss"
               className="icon-btn btn-sm"
               type="button"
-              aria-label="Ocultar barra de progresso"
+              aria-label={t.jobs.dismissAria}
               onClick={dismiss}
             >
               <Icon name="close" size={14} />
@@ -215,7 +202,7 @@ function JobBanner({
         id="progress-bar"
         className="bar"
         role="progressbar"
-        aria-label="Progresso da indexação"
+        aria-label={t.jobs.bannerAria}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={progress}

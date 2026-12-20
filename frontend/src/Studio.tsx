@@ -15,6 +15,7 @@ import type { Notify } from "./format";
 import { Icon } from "./Icon";
 import { IdentifyPanel, useIdentify } from "./Identify";
 import type { OpenVideo } from "./Library";
+import { t } from "./locale";
 import {
   ChapterList,
   ChapterStrip,
@@ -24,12 +25,7 @@ import {
   Transcript,
 } from "./StudioPanels";
 
-const tabs = {
-  transcript: "Transcrição",
-  chapters: "Capítulos",
-  identify: "Identificar",
-  similar: "Similares",
-};
+const tabs = t.studio.tabs;
 type Tab = keyof typeof tabs;
 
 export interface Selection {
@@ -205,7 +201,7 @@ export function Studio({
         `${path}/chapters:regenerate`,
         { method: "POST" },
       );
-      notify("Regeneração de capítulos iniciada.", true);
+      notify(t.studio.chaptersRegenStarted, true);
       trackJob(response.job_id, () => {
         if (!signal?.aborted) setChapterVersion((version) => version + 1);
       });
@@ -258,8 +254,8 @@ export function Studio({
       video.duration_s && formatTime(video.duration_s),
       video.width && video.height && `${video.width}×${video.height}`,
       video.fps && `${Math.round(video.fps)} fps`,
-      `${video.n_scenes} cenas`,
-      `${video.n_segments} falas`,
+      t.library.scenesCount(video.n_scenes),
+      t.library.linesCount(video.n_segments),
     ]
       .filter(Boolean)
       .join(" · ");
@@ -268,7 +264,7 @@ export function Studio({
     <section
       id="player-section"
       className="studio"
-      aria-label="Estúdio de reprodução e inspeção"
+      aria-label={t.studio.sectionAria}
       ref={section}
     >
       <div className="studio-head">
@@ -286,14 +282,14 @@ export function Studio({
             onClick={() => scopeTo(id)}
           >
             <Icon name="search" size={14} />
-            <span>Buscar neste vídeo</span>
+            <span>{t.studio.searchThisVideo}</span>
           </button>
           <button
             id="player-close"
             className="icon-btn"
             type="button"
-            aria-label="Fechar player"
-            title="Fechar player"
+            aria-label={t.studio.closePlayer}
+            title={t.studio.closePlayer}
             onClick={close}
           >
             <Icon name="close" />
@@ -325,7 +321,7 @@ export function Studio({
           <div
             id="player-tools"
             className="player-toolbar"
-            aria-label="Ferramentas do player"
+            aria-label={t.studio.toolsAria}
           >
             {identify.tools}
             <div className="tool-group">
@@ -337,7 +333,7 @@ export function Studio({
                 onClick={findSimilar}
               >
                 <Icon name="layers" size={14} />
-                Cenas semelhantes
+                {t.studio.similarButton}
               </button>
               <label className="check similar-exclude">
                 <input
@@ -351,7 +347,7 @@ export function Studio({
                     })
                   }
                 />
-                Excluir este vídeo
+                {t.studio.excludeThisVideo}
               </label>
             </div>
           </div>
@@ -363,11 +359,11 @@ export function Studio({
           />
           <Scenes scenes={scenes} time={time} seek={seek} />
         </div>
-        <aside className="studio-inspector" aria-label="Inspetor do vídeo">
+        <aside className="studio-inspector" aria-label={t.studio.inspectorAria}>
           <div
             className="inspector-tabs"
             role="tablist"
-            aria-label="Inspetor do vídeo"
+            aria-label={t.studio.inspectorAria}
           >
             {(Object.keys(tabs) as Tab[]).map((name) => {
               const count = counts[name];

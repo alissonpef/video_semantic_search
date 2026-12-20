@@ -5,6 +5,7 @@ import type { Feedback, Identification, Provider } from "./api";
 import { errorMessage, percent } from "./format";
 import type { Notify } from "./format";
 import { Icon } from "./Icon";
+import { t } from "./locale";
 
 interface Point {
   x: number;
@@ -18,12 +19,7 @@ interface Frame {
   offsetY: number;
 }
 
-const providers: Record<Provider, string> = {
-  auto: "VLM: automático",
-  ollama: "VLM: Ollama (local)",
-  gemini: "VLM: Gemini (nuvem, opt-in)",
-  none: "Sem VLM (zero-shot)",
-};
+const providers: Record<Provider, string> = t.identify.providers;
 
 export function useIdentify(
   videoRef: RefObject<HTMLVideoElement | null>,
@@ -157,14 +153,14 @@ export function useIdentify(
         )}
       </div>
       <div id="identify-banner" className="identify-banner" hidden={!active}>
-        <span>Modo identificar: clique sobre um objeto no quadro pausado</span>
+        <span>{t.identify.banner}</span>
         <button
           id="identify-cancel"
           className="btn btn-ghost btn-xs"
           type="button"
           onClick={() => toggle(false)}
         >
-          Sair (Esc)
+          {t.identify.exit}
         </button>
       </div>
     </>
@@ -180,13 +176,13 @@ export function useIdentify(
         onClick={() => toggle(!active)}
       >
         <Icon name="crosshair" size={14} />
-        Identificar objeto
+        {t.identify.button}
       </button>
       <select
         id="identify-provider"
         value={provider}
-        title="Provedor de validação VLM"
-        aria-label="Provedor de validação VLM"
+        title={t.identify.providerTitle}
+        aria-label={t.identify.providerTitle}
         onChange={(event) => setProvider(event.target.value as Provider)}
       >
         {Object.entries(providers).map(([value, label]) => (
@@ -200,7 +196,7 @@ export function useIdentify(
   return { active, toggle, result, overlay, tools };
 }
 
-const levels = { alta: "Alta", media: "Média", baixa: "Baixa" };
+const levels = t.identify.levels;
 const engines = { google: "Google", bing: "Bing", duckduckgo: "DuckDuckGo" };
 
 export function IdentifyPanel({
@@ -214,8 +210,9 @@ export function IdentifyPanel({
     return (
       <div id="identify-empty" className="pane-empty">
         <p>
-          Ative <strong>Identificar</strong> na barra do player (ou pressione{" "}
-          <kbd>I</kbd>) e clique em qualquer objeto do quadro pausado.
+          {t.identify.emptyBefore} <strong>{t.identify.emptyStrong}</strong>{" "}
+          {t.identify.emptyMiddle} <kbd>I</kbd>
+          {t.identify.emptyAfter}
         </p>
       </div>
     );
@@ -230,14 +227,17 @@ export function IdentifyPanel({
             <img
               className="identify-crop"
               src={result.crop_url}
-              alt={`Recorte: ${result.final_label_pt}`}
+              alt={t.identify.cropAlt(result.final_label_pt)}
             />
           )}
           <div className="identify-info">
             <div className="identify-label">{result.final_label_pt}</div>
             <span className={`tag level-${level}`}>
-              Confiança {levels[level]} ({confidence}%
-              {result.calibrated ? "" : ", não calibrada"})
+              {t.identify.confidence(
+                levels[level],
+                confidence,
+                result.calibrated,
+              )}
             </span>
             <div className="conf-meter">
               <div
@@ -247,8 +247,11 @@ export function IdentifyPanel({
             </div>
             <div className="meta">
               {result.box_source === "detector"
-                ? `Detector: ${result.detector_class} (${Math.round((result.detector_conf || 0) * 100)}%)`
-                : "Janela centrada no ponto clicado"}
+                ? t.identify.detectorSource(
+                    result.detector_class,
+                    Math.round((result.detector_conf || 0) * 100),
+                  )
+                : t.identify.fallbackWindow}
             </div>
           </div>
         </div>
@@ -260,7 +263,9 @@ export function IdentifyPanel({
         )}
         {result.candidates.length > 0 && (
           <div>
-            <div className="identify-section-title">Candidatos (zero-shot)</div>
+            <div className="identify-section-title">
+              {t.identify.candidatesTitle}
+            </div>
             <ol className="identify-candidates">
               {result.candidates.map((candidate, index) => {
                 const probability = percent(candidate.prob);
@@ -283,7 +288,9 @@ export function IdentifyPanel({
         )}
         {result.search_links.length > 0 && (
           <div>
-            <div className="identify-section-title">Pesquisar fora</div>
+            <div className="identify-section-title">
+              {t.identify.searchLinksTitle}
+            </div>
             <div className="identify-links">
               {result.search_links
                 .filter(({ url }) => url.startsWith("https://"))
@@ -338,28 +345,28 @@ function FeedbackRow({ id, notify }: { id: string; notify: Notify }) {
   }
   return (
     <div className="identify-feedback">
-      <span className="meta">Identificação correta?</span>
+      <span className="meta">{t.identify.feedbackQuestion}</span>
       <button
         type="button"
         className="feedback-btn"
-        title="Marcar como correto"
+        title={t.identify.markCorrect}
         disabled={busy || saved}
         onClick={() => send("correct")}
       >
         <Icon name="thumbUp" size={13} />
-        Sim
+        {t.identify.yes}
       </button>
       <button
         type="button"
         className="feedback-btn"
-        title="Marcar como incorreto"
+        title={t.identify.markWrong}
         disabled={busy || saved}
         onClick={() => send("wrong")}
       >
         <Icon name="thumbDown" size={13} />
-        Não
+        {t.identify.no}
       </button>
-      {saved && <span className="meta">Retorno salvo para calibração.</span>}
+      {saved && <span className="meta">{t.identify.feedbackSaved}</span>}
     </div>
   );
 }
